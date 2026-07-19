@@ -1,34 +1,12 @@
-import holbertonLogo from '../assets/holberton-logo.jpg';
+import HbSLogo from '../assets/holberton-logo.jpg';
 
 function Header() {
   return (
-    <header
-      className="
-        App-header
-        flex
-        items-center
-        p-0
-        
-      "
-    >
-      <img
-        src={holbertonLogo}
-        alt="holberton logo"
-        className="h-[90px] w-auto -ml-3"
-      />
-      
-      <h1
-        className="
-          -ml-10
-          text-main
-          text-[20px]
-          font-bold
-        "
-      >
-        School Dashboard
-      </h1>      
-    </header>
-  );
+    <div className='App-header flex'>
+      <img className='w-[15%]' src={HbSLogo} alt="holberton logo" />
+      <h1 className='self-center ml-4 text-[var(--main-color)] font-bold text-4xl'>School dashboard</h1>
+    </div>
+  )
 }
 
 export default Header;

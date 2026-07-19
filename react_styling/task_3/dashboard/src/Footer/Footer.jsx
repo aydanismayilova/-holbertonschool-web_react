@@ -1,13 +1,13 @@
 import { getCurrentYear, getFooterCopy } from '../utils/utils';
 
 function Footer() {
+  const currentYear = getCurrentYear();
+  const footerText = getFooterCopy(true);
   return (
-    <footer className="App-footer border-t-2 border-main pt-[10px] flex items-center justify-center text-[10px]">
-      <p>
-        Copyright {getCurrentYear()} - {getFooterCopy(false)}
-      </p>
-    </footer>
-  );
+    <div className='App-footer text-center italic border-t border-t-[2.5px] border-t-[var(--main-color)] mt-auto pb-8 pt-4'>
+      <p>Copyright {currentYear} - {footerText}</p>
+    </div>
+  )
 }
 
 export default Footer;
