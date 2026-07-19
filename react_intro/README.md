@@ -1,1 +1,1 @@
-React Intro
+Recact, intro
