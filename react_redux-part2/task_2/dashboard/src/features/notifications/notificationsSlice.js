@@ -1,63 +1,117 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { getLatestNotification } from '../../utils/utils';
+import {
+  createAsyncThunk,
+  createSlice,
+} from '@reduxjs/toolkit';
+import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.BASE_URL;
+import {
+  getLatestNotification,
+} from '../../utils/utils.js';
 
-const initialState = {
+export const ENDPOINTS = {
+  notifications:
+    '/notifications.json',
+};
+
+export const initialState = {
   notifications: [],
-  loading: false
+  loading: false,
 };
 
-const ENDPOINTS = {
-  notifications: `${API_BASE_URL}/notifications.json`
-};
+export const fetchNotifications =
+  createAsyncThunk(
+    'notifications/fetchNotifications',
+    async () => {
+      const response = await axios.get(
+        ENDPOINTS.notifications,
+      );
 
-const fetchNotifications = createAsyncThunk(
-  'notifications/fetchNotifications',
-  async (_, thunkAPI) => {
-    try {
-      const response = await (await fetch(ENDPOINTS.notifications)).json();
+      const notifications =
+        response.data?.notifications
+        ?? response.data
+        ?? [];
 
-      const data = Array.isArray(response) ? response : [];
-      const transformedResponse = data.map((element) => {
-        if (element.id === 3) {
-          return { ...element, html: getLatestNotification() };
-        } else {
-          return element;
-        }
-      })
-      return transformedResponse;
-    }
-    catch (error) {
-      return thunkAPI.rejectWithValue(error.message);
-    }
-  }
-)
-
-const notificationsSlice = createSlice({
-  name: 'notifications',
-  initialState,
-  reducers: {
-    markNotificationAsRead: function(state, action) {
-      state.notifications = state.notifications.filter(item => item.id !== action.payload);
-      console.log(`Notification ${action.payload} has been marked as read`);
+      return Array.isArray(
+        notifications,
+      )
+        ? notifications
+        : [];
     },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(fetchNotifications.pending, function (state) {
-        state.loading = true;
-      })
-      .addCase(fetchNotifications.fulfilled, function (state, action) {
-        state.loading = false;
-        state.notifications = action.payload;
-      })
-      .addCase(fetchNotifications.rejected, function (state) {
-        state.loading = false;
-      });
-  }
-})
+  );
+
+const notificationsSlice =
+  createSlice({
+    name: 'notifications',
+    initialState,
+
+    reducers: {
+      markNotificationAsRead: (
+        state,
+        action,
+      ) => {
+        console.log(
+          `Notification ${action.payload} has been marked as read`,
+        );
+
+        state.notifications =
+          state.notifications.filter(
+            (notification) =>
+              String(notification.id)
+              !== String(
+                action.payload,
+              ),
+          );
+      },
+    },
+
+    extraReducers: (builder) => {
+      builder
+        .addCase(
+          fetchNotifications.pending,
+          (state) => {
+            state.loading = true;
+          },
+        )
+
+        .addCase(
+          fetchNotifications.fulfilled,
+          (state, action) => {
+            state.loading = false;
+
+            state.notifications =
+              action.payload.map(
+                (notification) => {
+                  if (
+                    Number(
+                      notification.id,
+                    ) === 3
+                  ) {
+                    return {
+                      ...notification,
+                      html: {
+                        __html:
+                          getLatestNotification(),
+                      },
+                    };
+                  }
+
+                  return notification;
+                },
+              );
+          },
+        )
+
+        .addCase(
+          fetchNotifications.rejected,
+          (state) => {
+            state.loading = false;
+          },
+        );
+    },
+  });
+
+export const {
+  markNotificationAsRead,
+} = notificationsSlice.actions;
 
 export default notificationsSlice.reducer;
-export const { markNotificationAsRead } = notificationsSlice.actions;
-export { fetchNotifications };

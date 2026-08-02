@@ -1,23 +1,35 @@
-import BodySectionWithMarginBottom from "./BodySectionWithMarginBottom";
 import { render, screen } from '@testing-library/react';
+import BodySectionWithMarginBottom from './BodySectionWithMarginBottom';
 
 describe('BodySectionWithMarginBottom component', () => {
-  test("Vérification que le composant BodySectionWithMarginBottom affiche bien le titre et les children et génère les divs avec les bonnes classes", () => {
+  test('contains a div with the bodySectionWithMargin class', () => {
     const { container } = render(
-      <BodySectionWithMarginBottom title={'Fallen of Albaz'}>
-        <p>Dragon/Effect</p>
+      <BodySectionWithMarginBottom title="Test title">
+        <p>Test child</p>
       </BodySectionWithMarginBottom>
     );
-    const divElement = container.querySelector('.bodySectionWithMargin');
-    expect(divElement).toBeInTheDocument();
 
-    const divComponent = container.querySelector('.bodySection');
-    expect(divComponent).toBeInTheDocument();
+    const wrapper = container.querySelector('.bodySectionWithMargin');
 
-    const titleh2 = screen.getByRole('heading', { level: 2, name: /Fallen of Albaz/i });
-    expect(titleh2).toBeInTheDocument();
+    expect(wrapper).toBeInTheDocument();
+  });
 
-    const firstChildren = screen.getByText(/Dragon/i);
-    expect(firstChildren).toBeInTheDocument();
+  test('renders the BodySection component', () => {
+    const { container } = render(
+      <BodySectionWithMarginBottom title="Test title">
+        <p>Test child</p>
+      </BodySectionWithMarginBottom>
+    );
+
+    const bodySection = container.querySelector('.bodySection');
+
+    expect(bodySection).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: /test title/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/test child/i)).toBeInTheDocument();
   });
 });

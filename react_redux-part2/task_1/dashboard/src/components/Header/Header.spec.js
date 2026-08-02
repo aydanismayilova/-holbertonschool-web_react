@@ -1,61 +1,174 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
-import authReducer, { login, logout } from '../../features/auth/authSlice';
-import Header from './Header';
+import {
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
+import {
+  configureStore,
+} from '@reduxjs/toolkit';
+import {
+  Provider,
+} from 'react-redux';
 
-function renderHeader(isLoggedIn = false) {
-  const store = configureStore({
+import Header from './Header';
+import authReducer, {
+  login,
+} from '../../features/auth/authSlice.js';
+
+const createTestStore = ({
+  isLoggedIn = false,
+  email = '',
+  password = '',
+} = {}) =>
+  configureStore({
     reducer: {
-      auth: authReducer
+      auth: authReducer,
     },
+
     preloadedState: {
-      auth: { isLoggedIn, user: { email: '', password: '' } },
-    }
+      auth: {
+        user: {
+          email,
+          password,
+        },
+        isLoggedIn,
+      },
+    },
   });
-  render(<Provider store={store}><Header /></Provider>);
-  return store;
-}
+
+const renderWithStore = (
+  store = createTestStore(),
+) => {
+  const result = render(
+    <Provider store={store}>
+      <Header />
+    </Provider>,
+  );
+
+  return {
+    store,
+    ...result,
+  };
+};
 
 describe('Header component', () => {
-  test("Vérification de la présence du texte h1 et du alt de l'image de App-header", () => {
-    renderHeader();
-    const headerh1 = screen.getByRole('heading', { level: 1, name: /School dashboard/i });
-    expect(headerh1).toBeInTheDocument();
-    const headerImgAlt = screen.getByAltText(/holberton logo/i);
-    expect(headerImgAlt).toBeInTheDocument();
+  test('renders without crashing', () => {
+    renderWithStore();
   });
 
-  test("Vérification de l'absence de la section #logoutSection par défaut", () => {
-    renderHeader();
-    const section = document.querySelector('#logoutSection');
-    expect(section).not.toBeInTheDocument();
+  test('renders the logo', () => {
+    renderWithStore();
+
+    expect(
+      screen.getByAltText(
+        /holberton logo/i,
+      ),
+    ).toBeInTheDocument();
   });
 
-  test("Vérification de la présence du link 'logout' quand le state isLoggedIn est true.", () => {
-    renderHeader(true);
-    const logoutLink = screen.getByRole('link', { name: /logout/i });
-    expect(logoutLink).toBeInTheDocument();
+  test('renders the title', () => {
+    renderWithStore();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /school dashboard/i,
+      }),
+    ).toBeInTheDocument();
   });
 
-  test("Vérification du message de bienvenue avec l'email quand le state isLoggedIn est true.", async () => {
-    const store = renderHeader();
-    store.dispatch(login({ email: 'fallen.albaz@gmail.com', password: 'azertyuiop' }));
+  test('does not display logout section when user is logged out', () => {
+    renderWithStore(
+      createTestStore({
+        isLoggedIn: false,
+      }),
+    );
 
-    const welcomeMessage = await screen.findByText(/fallen\.albaz@gmail\.com/i);
-    expect(welcomeMessage).toBeInTheDocument();
+    expect(
+      document.querySelector(
+        '#logoutSection',
+      ),
+    ).not.toBeInTheDocument();
   });
 
-  test("Vérification que le logout remette bien le state isLoggedIn à false", async () => {
-    const store = renderHeader(true);
-    store.dispatch(logout());
+  test('displays logout link when user is logged in', () => {
+    renderWithStore(
+      createTestStore({
+        isLoggedIn: true,
+        email: 'student@example.com',
+        password: 'password123',
+      }),
+    );
 
-    const state = store.getState().auth;
-    expect(state.isLoggedIn).toBe(false);
+    expect(
+      document.querySelector(
+        '#logoutSection',
+      ),
+    ).toBeInTheDocument();
 
-    const section = document.querySelector('#logoutSection');
-    await waitFor(() => {
-      expect(section).not.toBeInTheDocument();
-    })
+    expect(
+      screen.getByText(/welcome/i),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        /\(logout\)/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('displays the email after login is dispatched', () => {
+    const store = createTestStore();
+
+    store.dispatch(
+      login({
+        email: 'student@example.com',
+        password: 'password123',
+      }),
+    );
+
+    renderWithStore(store);
+
+    expect(
+      screen.getByText(
+        /student@example\.com/i,
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      store.getState().auth.isLoggedIn,
+    ).toBe(true);
+  });
+
+  test('sets isLoggedIn to false when logout is clicked', () => {
+    const store = createTestStore({
+      isLoggedIn: true,
+      email: 'student@example.com',
+      password: 'password123',
+    });
+
+    renderWithStore(store);
+
+    fireEvent.click(
+      screen.getByText(
+        /\(logout\)/i,
+      ),
+    );
+
+    expect(
+      store.getState().auth.isLoggedIn,
+    ).toBe(false);
+
+    expect(
+      store.getState().auth.user,
+    ).toEqual({
+      email: '',
+      password: '',
+    });
+
+    expect(
+      document.querySelector(
+        '#logoutSection',
+      ),
+    ).not.toBeInTheDocument();
   });
 });

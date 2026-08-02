@@ -1,43 +1,174 @@
-import WithLogging from '../../components/HOC/WithLogging';
-import useLogin from '../../hooks/useLogin';
-import { useDispatch } from 'react-redux';
-import { login } from '../../features/auth/authSlice';
+import {
+  useCallback,
+} from 'react';
+import {
+  useDispatch,
+} from 'react-redux';
+
+import WithLogging from '../../components/HOC/WithLogging.jsx';
+import {
+  login,
+} from '../../features/auth/authSlice.js';
+import useLogin from '../../hooks/useLogin.jsx';
 
 function Login() {
-
   const dispatch = useDispatch();
 
-  function onLogin(email, password) {
-    dispatch(login({ email, password }));
-  }
+  const logIn = useCallback(
+    (email, password) => {
+      dispatch(
+        login({
+          email,
+          password,
+        }),
+      );
+    },
+    [dispatch],
+  );
 
-  const {email, password, enableSubmit, handleChangeEmail, handleChangePassword, handleLoginSubmit} = useLogin(onLogin);
+  const {
+    email,
+    password,
+    enableSubmit,
+    handleChangeEmail,
+    handleChangePassword,
+    handleLoginSubmit,
+  } = useLogin(logIn);
 
   return (
-    <div className='App-body flex-1 text-justify border-t border-t-[2.5px] border-t-[var(--main-color)]'>
-      <p className='ml-4 mt-4 mb-4'>Login to access the full dashboard</p>
+    <div
+      className="
+        App-body
+        flex-1
+        border-t-2
+        border-main
+        px-[10px]
+        py-[10px]
+        text-[10px]
+        min-[912px]:text-[8px]
+      "
+    >
+      <p
+        className="
+          mb-4
+          text-[10px]
+          min-[520px]:mb-3
+          min-[912px]:mb-2
+          min-[912px]:text-[8px]
+        "
+      >
+        Login to access the full dashboard
+      </p>
 
-      <form className='md:flex md:flex-row md:items-center' onSubmit={handleLoginSubmit} >
-        <div className='flex flex-col md:flex-row'>
-          <label className='mt-2 md:mt-0 ml-4' htmlFor="email">Email</label>
-          <input className='ml-4 w-3/5 md:w-auto border border-gray-400 px-1 rounded'
-            type="email" name="email" id="email" onChange={handleChangeEmail} value={email} />
-        </div>
+      <form
+        onSubmit={handleLoginSubmit}
+        className="
+          flex
+          w-full
+          flex-col
+          items-start
+          gap-3
+          min-[520px]:flex-row
+          min-[520px]:flex-wrap
+          min-[520px]:items-center
+          min-[520px]:gap-2
+        "
+      >
+        <label
+          htmlFor="email"
+          className="
+            flex
+            w-full
+            flex-col
+            gap-1
+            min-[520px]:w-auto
+            min-[520px]:flex-row
+            min-[520px]:items-center
+          "
+        >
+          Email
 
-        <div className='flex flex-col md:flex-row'>
-          <label className='mt-2 md:mt-0 ml-4' htmlFor="password">Password</label>
-          <input className='ml-4 w-3/5 md:w-auto border border-gray-400 px-1 rounded'
-            type="password" name="password" id="password" onChange={handleChangePassword} value={password} />
-        </div>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value={email}
+            onChange={handleChangeEmail}
+            className="
+              h-7
+              w-40
+              rounded
+              border
+              border-gray-400
+              px-2
+              text-[10px]
+              min-[520px]:ml-1
+              min-[912px]:h-4
+              min-[912px]:w-28
+              min-[912px]:text-[8px]
+            "
+          />
+        </label>
 
-        <input type='submit' disabled={!enableSubmit} value={'OK'}
-          className={`mt-2 md:mt-0 ml-4 border border-black px-2 cursor-pointer rounded ${enableSubmit ? 'opacity-100' : 'opacity-50'}`} />
+        <label
+          htmlFor="password"
+          className="
+            flex
+            w-full
+            flex-col
+            gap-1
+            min-[520px]:w-auto
+            min-[520px]:flex-row
+            min-[520px]:items-center
+          "
+        >
+          Password
+
+          <input
+            type="password"
+            id="password"
+            name="password"
+            value={password}
+            onChange={handleChangePassword}
+            className="
+              h-7
+              w-40
+              rounded
+              border
+              border-gray-400
+              px-2
+              text-[10px]
+              min-[520px]:ml-1
+              min-[912px]:h-4
+              min-[912px]:w-28
+              min-[912px]:text-[8px]
+            "
+          />
+        </label>
+
+        <input
+          type="submit"
+          value="OK"
+          disabled={!enableSubmit}
+          className="
+            h-7
+            w-auto
+            cursor-pointer
+            rounded
+            border
+            border-gray-400
+            px-3
+            text-[10px]
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+            min-[912px]:h-4
+            min-[912px]:px-2
+            min-[912px]:text-[8px]
+          "
+        />
       </form>
     </div>
-  )
+  );
 }
 
-
-const LoginWithLogging = WithLogging(Login);
-
-export default LoginWithLogging;
+export default WithLogging(Login);

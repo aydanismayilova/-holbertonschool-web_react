@@ -1,14 +1,31 @@
-import { Component } from "react";
+function BodySection({ title = '', children = null }) {
+  return (
+    <section
+      className="
+        bodySection
+        px-0
+        py-2
+        min-[520px]:px-2
+        min-[912px]:px-9
+      "
+    >
+      <h2
+        className="
+          mb-2
+          text-lg
+          font-bold
+          min-[520px]:text-base
+          min-[912px]:text-base
+        "
+      >
+        {title}
+      </h2>
 
-class BodySection extends Component {
-  render() {
-    return(
-      <div className="bodySection mt-auto">
-        <h2 className="font-bold pl-4">{ this.props.title }</h2>
-        {this.props.children}
+      <div>
+        {children}
       </div>
-    )
-  }
+    </section>
+  );
 }
 
 export default BodySection;

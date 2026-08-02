@@ -1,106 +1,185 @@
-import { configureStore } from "@reduxjs/toolkit";
-import notificationsReducer, { fetchNotifications, markNotificationAsRead, showDrawer, hideDrawer } from "../notifications/notificationsSlice";
-import * as utils from '../../utils/utils';
+import {
+  configureStore,
+} from '@reduxjs/toolkit';
+import mockAxios from 'jest-mock-axios';
 
-const mockNotifications = [
-  {
-    "id": 1,
-    "type": "default",
-    "value": "New course available"
-  },
-  {
-    "id": 2,
-    "type": "urgent",
-    "value": "New resume available"
-  },
-  {
-    "id": 3,
-    "type": "urgent",
-    "html": "<strong>Urgent requirement</strong> - complete by EOD"
-  }
-]
+import notificationsReducer, {
+  ENDPOINTS,
+  fetchNotifications,
+  markNotificationAsRead,
+} from '../notifications/notificationsSlice.js';
 
 describe('notificationsSlice', () => {
-  let store;
+  const expectedInitialState = {
+    notifications: [],
+    loading: false,
+  };
 
-  beforeEach (() => {
-    store = configureStore({
-      reducer: {
-        notifications: notificationsReducer
-      }
-    });
-    global.fetch = jest.fn();
+  afterEach(() => {
+    mockAxios.reset();
+    jest.clearAllMocks();
   });
 
-  afterEach (() => {
-    jest.restoreAllMocks();
-  });
+  test(
+    'returns the correct initial state',
+    () => {
+      const state =
+        notificationsReducer(
+          undefined,
+          {
+            type: 'unknown',
+          },
+        );
 
-  test('Vérification de la valeur par défaut du state', () => {
-    const state = notificationsReducer(undefined, {});
-    expect(state.notifications).toEqual([]);
-    expect(state.displayDrawer).toBe(true);
-  });
+      expect(state).toEqual(
+        expectedInitialState,
+      );
+    },
+  );
 
-  test('Vérification de le fetch fonctionne correctement', async () => {
-    // Simulation du fetch
-    const getNotificationSpy = jest.spyOn(utils, 'getLatestNotification').mockReturnValue(`<strong>Urgent requirement</strong> - complete by EOD`)
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      json: jest.fn().mockResolvedValue(mockNotifications)
-    });
-    // Dispatch du thunk
-    await store.dispatch(fetchNotifications());
+  test(
+    'sets loading to true while fetch is pending',
+    () => {
+      const state =
+        notificationsReducer(
+          expectedInitialState,
+          fetchNotifications.pending(),
+        );
 
-    // Récupération de l'état et du tableau attendu
-    const state = store.getState().notifications;
-    const expectedNotifications = mockNotifications.map((element) => {
-      if (element.id === 3) {
-        return { ...element, html: `<strong>Urgent requirement</strong> - complete by EOD` };
-      }
-      return element;
-    });
+      expect(state.loading).toBe(true);
+    },
+  );
 
-    expect(state.notifications).toEqual(expectedNotifications);
-    expect(state.displayDrawer).toBe(true);
-  });
+  test(
+    'sets loading to false when fetch is rejected',
+    () => {
+      const previousState = {
+        notifications: [],
+        loading: true,
+      };
 
-  test("Vérification de l'appel à markNotificationAsRead fonctionne correctement", async () => {
-    const consoleSpy = jest.spyOn(console, 'log');
-    // Simulation du fetch
-    const getNotificationSpy = jest.spyOn(utils, 'getLatestNotification').mockReturnValue(`<strong>Urgent requirement</strong> - complete by EOD`)
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      json: jest.fn().mockResolvedValue(mockNotifications)
-    });
-    // Dispatch du thunk
-    await store.dispatch(fetchNotifications());
+      const state =
+        notificationsReducer(
+          previousState,
+          fetchNotifications.rejected(
+            new Error('Request failed'),
+          ),
+        );
 
-    const fetchedNotifications = mockNotifications.map((element) => {
-      if (element.id === 3) {
-        return { ...element, html: `<strong>Urgent requirement</strong> - complete by EOD` };
-      }
-      return element;
-    });
+      expect(state.loading).toBe(false);
+    },
+  );
 
-    // Dispatch et appel à markNotificationAsRead pour supprimer la 3e notification
-    store.dispatch(markNotificationAsRead(3));
+  test(
+    'fetches notifications correctly',
+    async () => {
+      const store = configureStore({
+        reducer:
+          notificationsReducer,
+      });
 
-    // Récupération de l'état
-    const state = store.getState().notifications;
-    const expectedNotifications = fetchedNotifications.filter(item => item.id !== 3);
+      const mockNotifications = [
+        {
+          id: 1,
+          type: 'default',
+          value:
+            'New course available',
+        },
+        {
+          id: 2,
+          type: 'urgent',
+          value:
+            'New resume available',
+        },
+        {
+          id: 3,
+          type: 'urgent',
+          value: '',
+        },
+      ];
 
-    expect(state.notifications).toEqual(expectedNotifications);
-    expect(state.displayDrawer).toBe(true);
-    expect(consoleSpy).toHaveBeenCalledWith('Notification 3 has been marked as read')
-  });
+      const request =
+        store.dispatch(
+          fetchNotifications(),
+        );
 
-  test('Vérification du changement de state de displayDrawer quand showDrawer ou hideDrawer sont appelés', () => {
-    let state = notificationsReducer(undefined, {});
-    expect(state.displayDrawer).toBe(true);
-    store.dispatch(hideDrawer());
-    state = store.getState().notifications;
-    expect(state.displayDrawer).toBe(false);
-    store.dispatch(showDrawer());
-    state = store.getState().notifications;
-    expect(state.displayDrawer).toBe(true);
-  });
-})
+      expect(
+        store.getState().loading,
+      ).toBe(true);
+
+      expect(
+        mockAxios.get,
+      ).toHaveBeenCalledWith(
+        ENDPOINTS.notifications,
+      );
+
+      mockAxios.mockResponse({
+        data: mockNotifications,
+      });
+
+      await request;
+
+      const state = store.getState();
+
+      expect(state.loading).toBe(false);
+
+      expect(
+        state.notifications,
+      ).toHaveLength(3);
+
+      expect(
+        state.notifications[0],
+      ).toEqual(
+        mockNotifications[0],
+      );
+
+      expect(
+        state.notifications[2].id,
+      ).toBe(3);
+
+      expect(
+        state.notifications[2].html,
+      ).toHaveProperty('__html');
+    },
+  );
+
+  test(
+    'removes a notification when marked as read',
+    () => {
+      const previousState = {
+        notifications: [
+          {
+            id: 1,
+            value:
+              'Notification one',
+          },
+          {
+            id: 2,
+            value:
+              'Notification two',
+          },
+        ],
+        loading: false,
+      };
+
+      const state =
+        notificationsReducer(
+          previousState,
+          markNotificationAsRead(1),
+        );
+
+      expect(
+        state.notifications,
+      ).toEqual([
+        {
+          id: 2,
+          value:
+            'Notification two',
+        },
+      ]);
+
+      expect(state.loading).toBe(false);
+
+    },
+  );
+});

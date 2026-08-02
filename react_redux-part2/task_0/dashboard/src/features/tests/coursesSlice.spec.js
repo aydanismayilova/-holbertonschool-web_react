@@ -1,78 +1,112 @@
-import { configureStore } from "@reduxjs/toolkit";
-import coursesReducer, {fetchCourses} from '../courses/coursesSlice';
-import { logout } from "../auth/authSlice";
+import {
+  configureStore,
+} from '@reduxjs/toolkit';
+import mockAxios from 'jest-mock-axios';
 
-const mockCourses = [
-  {
-    "id": 1,
-    "name": "ES6",
-    "credit": "60"
-  },
-  {
-    "id": 2,
-    "name": "Webpack",
-    "credit": "20"
-  },
-  {
-    "id": 3,
-    "name": "React",
-    "credit": "40"
-  }
-]
+import {
+  logout,
+} from '../auth/authSlice.js';
+import coursesReducer, {
+  ENDPOINTS,
+  fetchCourses,
+} from '../courses/coursesSlice.js';
 
 describe('coursesSlice', () => {
-  let store;
+  const expectedInitialState = {
+    courses: [],
+  };
 
-  beforeEach (() => {
-    store = configureStore({
-      reducer: {
-        courses: coursesReducer
-      }
-    });
-    global.fetch = jest.fn();
+  afterEach(() => {
+    mockAxios.reset();
+    jest.clearAllMocks();
   });
 
-  afterEach (() => {
-    jest.restoreAllMocks();
-  });
+  test(
+    'returns the correct initial state by default',
+    () => {
+      const state = coursesReducer(
+        undefined,
+        {
+          type: 'unknown',
+        },
+      );
 
-  test('Vérification de la valeur par défaut du state', () => {
-    const state = coursesReducer(undefined, {});
-    expect(state.courses).toEqual([]);
-  });
+      expect(state).toEqual(
+        expectedInitialState,
+      );
+    },
+  );
 
+  test(
+    'fetches the courses data correctly',
+    async () => {
+      const store = configureStore({
+        reducer: coursesReducer,
+      });
 
-  test('Vérification de le fetch fonctionne correctement', async () => {
-    // Simulation du fetch
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      json: jest.fn().mockResolvedValue(mockCourses)
-    });
-    // Dispatch du thunk
-    await store.dispatch(fetchCourses());
+      const mockCourses = [
+        {
+          id: 1,
+          name: 'ES6',
+          credit: 60,
+        },
+        {
+          id: 2,
+          name: 'Webpack',
+          credit: 20,
+        },
+        {
+          id: 3,
+          name: 'React',
+          credit: 40,
+        },
+      ];
 
-    // Récupération de l'état et du tableau attendu
-    const state = store.getState().courses;
+      const request = store.dispatch(
+        fetchCourses(),
+      );
 
-    expect(state.courses).toEqual(mockCourses);
-  });
+      expect(
+        mockAxios.get,
+      ).toHaveBeenCalledWith(
+        ENDPOINTS.courses,
+      );
 
-  test('Vérification que quand logout est appelé le tableau est reset', async () => {
-    // Simulation du fetch
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      json: jest.fn().mockResolvedValue(mockCourses)
-    });
-    // Dispatch du thunk
-    await store.dispatch(fetchCourses());
+      mockAxios.mockResponse({
+        data: mockCourses,
+      });
 
-    // Récupération de l'état et du tableau attendu
-    let state = store.getState().courses;
+      await request;
 
-    expect(state.courses).toEqual(mockCourses);
+      expect(
+        store.getState(),
+      ).toEqual({
+        courses: mockCourses,
+      });
+    },
+  );
 
-    // Appel à logout
-    store.dispatch(logout());
+  test(
+    'resets courses when logout is dispatched',
+    () => {
+      const populatedState = {
+        courses: [
+          {
+            id: 1,
+            name: 'ES6',
+            credit: 60,
+          },
+        ],
+      };
 
-    state = store.getState().courses;
-    expect(state.courses).toEqual([]);
-  });
-})
+      const state = coursesReducer(
+        populatedState,
+        logout(),
+      );
+
+      expect(state).toEqual({
+        courses: [],
+      });
+    },
+  );
+});

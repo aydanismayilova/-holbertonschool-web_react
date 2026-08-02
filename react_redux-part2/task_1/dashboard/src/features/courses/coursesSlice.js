@@ -1,43 +1,56 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { logout } from '../auth/authSlice';
+import {
+  createAsyncThunk,
+  createSlice,
+} from '@reduxjs/toolkit';
+import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.BASE_URL;
+import {
+  logout,
+} from '../auth/authSlice.js';
 
-const initialState = {
-  courses: []
+export const ENDPOINTS = {
+  courses: '/courses.json',
 };
 
-const ENDPOINTS = {
-  courses: `${API_BASE_URL}/courses.json`
+export const initialState = {
+  courses: [],
 };
 
-const fetchCourses = createAsyncThunk(
-  'courses/fetchCourses',
-  async (_, thunkAPI) => {
-    try {
-      const response = await (await fetch(ENDPOINTS.courses)).json();
+export const fetchCourses =
+  createAsyncThunk(
+    'courses/fetchCourses',
+    async () => {
+      const response = await axios.get(
+        ENDPOINTS.courses,
+      );
 
-      const data = Array.isArray(response) ? response : [];
-      return data;
-    }
-    catch (error) {
-      return thunkAPI.rejectWithValue(error.message);
-    }
-  }
-)
+      return (
+        response.data?.courses ??
+        response.data
+      );
+    },
+  );
 
 const coursesSlice = createSlice({
   name: 'courses',
   initialState,
+
+  reducers: {},
+
   extraReducers: (builder) => {
-    builder.addCase(fetchCourses.fulfilled, function (state, action) {
-      state.courses = action.payload;
-    });
-    builder.addCase(logout, function (state, action) {
-      state.courses = initialState.courses;
-    });
-  }
-})
+    builder
+      .addCase(
+        fetchCourses.fulfilled,
+        (state, action) => {
+          state.courses =
+            action.payload;
+        },
+      )
+      .addCase(
+        logout,
+        () => initialState,
+      );
+  },
+});
 
 export default coursesSlice.reducer;
-export { fetchCourses };

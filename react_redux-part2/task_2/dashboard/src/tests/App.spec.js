@@ -1,90 +1,268 @@
-import { render, screen } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
-import authReducer from '../features/auth/authSlice';
-import coursesReducer from '../features/courses/coursesSlice';
-import notificationsReducer from "../features/notifications/notificationsSlice";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import {
+  configureStore,
+} from '@reduxjs/toolkit';
+import {
+  Provider,
+} from 'react-redux';
+import mockAxios from 'jest-mock-axios';
+
 import App from '../App';
+import authReducer from
+  '../features/auth/authSlice.js';
+import coursesReducer from
+  '../features/courses/courseSlice.js';
+import notificationsReducer from
+  '../features/notifications/notificationsSlice.js';
 
-const mockNotificationsList = [
-  {"id": 1, "type": "default", "value": "New course available"},
-  {"id": 2, "type": "urgent", "value": "New resume available"},
-  {"id": 3, "type": "urgent", "html": "<strong>Urgent requirement</strong> - complete by EOD"}
-];
-
-const mockCoursesList = [
-  { "id": 1, "name": "ES6", "credit": "60"},
-  { "id": 2, "name": "Webpack", "credit": "20"},
-  { "id": 3, "name": "React", "credit": "40"}
-];
-
-function renderApp(isLoggedIn = false) {
-  const store = configureStore({
-    reducer: {
-      notifications: notificationsReducer,
-      courses: coursesReducer,
-      auth: authReducer
+const notificationsData = [
+  {
+    id: 1,
+    type: 'default',
+    value: 'New course available',
+  },
+  {
+    id: 2,
+    type: 'urgent',
+    value: 'New resume available',
+  },
+  {
+    id: 3,
+    type: 'urgent',
+    html: {
+      __html: 'Latest notification',
     },
+  },
+];
+
+const coursesData = [
+  {
+    id: 1,
+    name: 'ES6',
+    credit: 60,
+  },
+  {
+    id: 2,
+    name: 'Webpack',
+    credit: 20,
+  },
+  {
+    id: 3,
+    name: 'React',
+    credit: 40,
+  },
+];
+
+const createTestStore = ({
+  isLoggedIn = false,
+  user = {
+    email: '',
+    password: '',
+  },
+  notifications = [],
+  displayDrawer = true,
+  courses = [],
+} = {}) =>
+  configureStore({
+    reducer: {
+      auth: authReducer,
+      notifications:
+        notificationsReducer,
+      courses: coursesReducer,
+    },
+
     preloadedState: {
-      auth: { isLoggedIn, user: { email: '', password: '' } },
-      courses: { courses: [] },
-      notifications: { notifications: [], displayDrawer: true }
-    }
+      auth: {
+        user,
+        isLoggedIn,
+      },
+
+      notifications: {
+        notifications,
+        displayDrawer,
+      },
+
+      courses: {
+        courses,
+      },
+    },
   });
-  render(<Provider store={store}><App /></Provider>);
-  return store;
-}
+
+const renderWithStore = (
+  store = createTestStore(),
+) => {
+  const result = render(
+    <Provider store={store}>
+      <App />
+    </Provider>,
+  );
+
+  return {
+    store,
+    ...result,
+  };
+};
 
 describe('App component', () => {
-  beforeEach (() => {
-    global.fetch = jest.fn();
-  });
-
   afterEach(() => {
+    mockAxios.reset();
     jest.restoreAllMocks();
   });
 
-  // Tests Composant Login
-  test('Vérification de la présence du composant Login quand LoggedIn est false (Comportement par défaut)', () => {
-    renderApp()
-    const loginText = screen.getByText(/login to access the full dashboard/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const formButton = screen.getByRole('button', { name: /OK/i });
-    expect(loginText).toBeInTheDocument();
-    expect(emailInput).toBeInTheDocument();
-    expect(passwordInput).toBeInTheDocument();
-    expect(formButton).toBeInTheDocument();
-  });
-
-  // Test Composant CourseList
-  test('Vérification de la présence du composant CourseList quand isLoggedIn est true', async () => {
-    // Simulation du fetch des données de courses
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      json: jest.fn().mockResolvedValue(mockCoursesList)
+  test('renders Login when the user is not logged in', () => {
+    const store = createTestStore({
+      isLoggedIn: false,
     });
 
-    renderApp(true);
+    renderWithStore(store);
 
-    const tableElement = screen.getByRole('table');
-    expect(tableElement).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /login to access the full dashboard/i,
+      ),
+    ).toBeInTheDocument();
 
-    // Vérification d'une des cases du tableau de courses
-    const courses = await screen.findByText(/Webpack/i);
-    expect(courses).toBeInTheDocument();
+    expect(
+      screen.queryByText('ES6'),
+    ).not.toBeInTheDocument();
   });
 
-  // Test fetchNotifications
-  test("Vérification que les données de notifications.json sont bien récupérées au chargement initial", async () => {
-    // Simulation du fetch des données de courses
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      json: jest.fn().mockResolvedValue(mockNotificationsList)
+  test('renders CourseList when the user is logged in', () => {
+    const store = createTestStore({
+      isLoggedIn: true,
+
+      user: {
+        email: 'student@example.com',
+        password: 'password123',
+      },
+
+      courses: coursesData,
     });
 
-    renderApp();
+    renderWithStore(store);
 
-    // Vérification de la présence d'une des notifications du panel
-    const panelNotification = await screen.findByText(/New course available/i);
-    expect(panelNotification).toBeInTheDocument();
+    expect(
+      screen.getByText('ES6'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText('Webpack'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText('React'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByText(
+        /login to access the full dashboard/i,
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  test('fetches notifications when App mounts', async () => {
+    renderWithStore();
+
+    await waitFor(() => {
+      expect(
+        mockAxios.get,
+      ).toHaveBeenCalledWith(
+        '/notifications.json',
+      );
+    });
+
+    await act(async () => {
+      mockAxios.mockResponseFor(
+        {
+          url: '/notifications.json',
+        },
+        {
+          data: notificationsData,
+        },
+      );
+    });
+
+    expect(
+      await screen.findByText(
+        /new course available/i,
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(
+        /new resume available/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('does not fetch courses when the user is logged out', async () => {
+    const store = createTestStore({
+      isLoggedIn: false,
+    });
+
+    renderWithStore(store);
+
+    await waitFor(() => {
+      expect(
+        mockAxios.get,
+      ).toHaveBeenCalledWith(
+        '/notifications.json',
+      );
+    });
+
+    expect(
+      mockAxios.get,
+    ).not.toHaveBeenCalledWith(
+      '/courses.json',
+    );
+  });
+
+  test('fetches courses when the user is logged in', async () => {
+    const store = createTestStore({
+      isLoggedIn: true,
+
+      user: {
+        email: 'student@example.com',
+        password: 'password123',
+      },
+    });
+
+    renderWithStore(store);
+
+    await waitFor(() => {
+      expect(
+        mockAxios.get,
+      ).toHaveBeenCalledWith(
+        '/courses.json',
+      );
+    });
+
+    await act(async () => {
+      mockAxios.mockResponseFor(
+        {
+          url: '/courses.json',
+        },
+        {
+          data: coursesData,
+        },
+      );
+    });
+
+    expect(
+      await screen.findByText('ES6'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText('Webpack'),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText('React'),
+    ).toBeInTheDocument();
   });
 });

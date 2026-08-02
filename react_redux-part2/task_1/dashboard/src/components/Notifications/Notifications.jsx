@@ -1,78 +1,257 @@
-import { useRef } from 'react';
-import CloseButton from '../../assets/close-icon.png';
-import NotificationItem from '../NotificationItem/NotificationItem';
-import { useSelector, useDispatch } from 'react-redux';
-import { markNotificationAsRead } from '../../features/notifications/notificationsSlice';
+import {
+  memo,
+  useCallback,
+  useRef,
+} from 'react';
+import {
+  useDispatch,
+  useSelector,
+} from 'react-redux';
+import {
+  StyleSheet,
+  css,
+} from 'aphrodite';
+
+import closeButton from '../../assets/close-icon.png';
+import NotificationItem from '../NotificationItem/NotificationItem.jsx';
+
+import {
+  markNotificationAsRead,
+} from '../../features/notifications/notificationsSlice.js';
+
+// Exported so tests can assert Aphrodite's generated class directly.
+// eslint-disable-next-line react-refresh/only-export-components
+export const styles = StyleSheet.create({
+  notificationDrawer: {
+    opacity: 0,
+    visibility: 'hidden',
+  },
+
+  visible: {
+    opacity: 1,
+    visibility: 'visible',
+  },
+
+  loading: {
+    position: 'absolute',
+    top: '25px',
+    right: '20px',
+    fontSize: '1.2rem',
+    fontWeight: 'bold',
+    color: 'rgb(114, 111, 111)',
+  },
+});
 
 function Notifications() {
-
+  const dispatch = useDispatch();
   const DrawerRef = useRef(null);
 
-  const notifications = useSelector(
-    (state) => state.notifications.notifications,
-    (prev, next) => prev.length === next.length
+  const {
+    notifications,
+    loading,
+  } = useSelector(
+    (state) => state.notifications,
   );
-  const loading = useSelector((state) => state.notifications.loading);
 
-  const dispatch = useDispatch();
+  const handleToggleDrawer =
+    useCallback(() => {
+      if (DrawerRef.current) {
+        DrawerRef.current.classList.toggle(
+          css(styles.visible),
+        );
+      }
+    }, []);
 
-  function handleMarkNotificationAsRead(id) {
-    dispatch(markNotificationAsRead(id));
-  }
-
-  function handleToggleDrawer() {
-    if (DrawerRef.current.style.visibility === "hidden") {
-      DrawerRef.current.style.visibility = "visible";
-      DrawerRef.current.style.opacity = 1;
-    }
-    else {
-      DrawerRef.current.style.visibility = "hidden";
-      DrawerRef.current.style.opacity = 0;
-    }
-  }
-
-  if (loading) return <p>Loading...</p>;
+  const handleMarkNotificationAsRead =
+    useCallback(
+      (id) => {
+        dispatch(
+          markNotificationAsRead(id),
+        );
+      },
+      [dispatch],
+    );
 
   return (
-    <div className='Notification-Component flex flex-wrap justify-end mr-2.5'>
-      <div className={`notification-title text-right w-full ${notifications.length > 0 ? ' animate-bounce' : ''}`}>
-        <p onClick={handleToggleDrawer}>Your notifications</p>
-      </div>
-      {
-        <div ref={DrawerRef} className="notification-items flex flex-col md:flex-wrap border-dashed border-[var(--main-color)] border-[2.5px]
-          w-screen md:w-[25vw] min-h-screen md:min-h-0 p-3 md:p-[6px] fixed top-0 left-0 md:relative bg-white md:bg-transparent mb-4"
-          style={{ opacity: 0, visibility: "hidden" }}>
-          <div className='flex justify-between items-center w-full'>
-            {notifications.length !== 0 && <p>Here is the list of notifications</p>}
-            {notifications.length !== 0 && <button aria-label='Close' style={{
-              width: '1.75rem',
-              height: '1rem',
-              marginTop: '0.25rem',
-              marginLeft: 'auto',
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer'
-            }}
-            onClick={handleToggleDrawer}>
-              <img className='w-[50%] md:w-[70%]' src={CloseButton} />
-            </button>}
-          </div>
-          <ul className='w-full list-none md:list-[square] md:list-inside md:pl-1'>
-            {notifications.length===0 ? 'No new notification for now' :
-              notifications.map((notification) => (
-              <NotificationItem
-                key={notification.id}
-                type={notification.type}
-                value={notification.value}
-                html={notification.html}
-                markAsRead={handleMarkNotificationAsRead}
-                id={notification.id} />
-            ))}
-          </ul>
+    <div
+      className="
+        relative
+        min-[912px]:absolute
+        min-[912px]:right-4
+        min-[912px]:top-2
+        min-[912px]:z-20
+        min-[912px]:w-1/4
+      "
+    >
+      <p
+        className="
+          menuItem
+          notification-title
+          absolute
+          right-4
+          top-2
+          cursor-pointer
+          whitespace-nowrap
+          text-right
+          text-[8px]
+          transition-opacity
+          duration-300
+          hover:animate-bounce
+          hover:opacity-50
+          min-[520px]:text-[10px]
+          min-[912px]:right-0
+          min-[912px]:top-0
+          min-[912px]:text-[8px]
+        "
+        onClick={handleToggleDrawer}
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter'
+            || event.key === ' '
+          ) {
+            event.preventDefault();
+            handleToggleDrawer();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+      >
+        Your notifications
+      </p>
+
+      {loading ? (
+        <div className={css(styles.loading)}>
+          Loading...
         </div>
-      }
+      ) : (
+        <div
+          ref={DrawerRef}
+          className={`
+            ${css(styles.notificationDrawer)}
+            Notifications
+            notification-items
+            fixed
+            inset-0
+            z-50
+            h-screen
+            w-screen
+            overflow-y-auto
+            border
+            border-dashed
+            border-main
+            bg-white
+            p-3
+            text-sm
+            min-[520px]:text-base
+            min-[912px]:absolute
+            min-[912px]:inset-auto
+            min-[912px]:right-0
+            min-[912px]:top-6
+            min-[912px]:h-auto
+            min-[912px]:w-full
+            min-[912px]:overflow-visible
+            min-[912px]:p-[6px]
+            min-[912px]:text-[8px]
+          `}
+        >
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={handleToggleDrawer}
+            className="
+              absolute
+              right-3
+              top-3
+              flex
+              h-7
+              w-7
+              cursor-pointer
+              items-center
+              justify-center
+              border-none
+              bg-transparent
+              min-[912px]:right-1
+              min-[912px]:top-1
+              min-[912px]:h-4
+              min-[912px]:w-4
+            "
+          >
+            <img
+              src={closeButton}
+              alt="Close"
+              className="
+                h-4
+                w-4
+                min-[912px]:h-2
+                min-[912px]:w-2
+              "
+            />
+          </button>
+
+          {notifications
+            && notifications.length > 0 ? (
+              <>
+                <p
+                  className="
+                    mb-4
+                    pr-8
+                    text-[15px]
+                    min-[520px]:text-base
+                    min-[912px]:mb-1
+                    min-[912px]:text-[8px]
+                  "
+                >
+                  Here is the list of
+                  notifications
+                </p>
+
+                <ul
+                  className="
+                    list-none
+                    space-y-1
+                    p-0
+                    min-[912px]:list-disc
+                    min-[912px]:space-y-0
+                    min-[912px]:pl-4
+                  "
+                >
+                  {notifications.map(
+                    (notification) => (
+                      <NotificationItem
+                        key={notification.id}
+                        id={notification.id}
+                        type={
+                          notification.type
+                        }
+                        value={
+                          notification.value
+                        }
+                        html={
+                          notification.html
+                        }
+                        markAsRead={
+                          handleMarkNotificationAsRead
+                        }
+                      />
+                    ),
+                  )}
+                </ul>
+              </>
+            ) : (
+              <p
+                className="
+                  pr-8
+                  text-sm
+                  min-[912px]:text-[8px]
+                "
+              >
+                No new notification for now
+              </p>
+            )}
+        </div>
+      )}
     </div>
-  )
+  );
 }
 
-export default Notifications;
+export default memo(Notifications);
