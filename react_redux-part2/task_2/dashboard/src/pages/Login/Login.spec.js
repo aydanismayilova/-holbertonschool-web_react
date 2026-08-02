@@ -1,231 +1,120 @@
-import {
-  render,
-  screen,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import userEvent from '@testing-library/user-event';
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
-import {
-  Provider,
-} from 'react-redux';
-
 import Login from './Login';
-import authReducer from
-  '../../features/auth/authSlice.js';
+import authReducer from '../../features/auth/authSlice';
 
-const createTestStore = () =>
-  configureStore({
+const createMockStore = () => {
+  return configureStore({
     reducer: {
-      auth: authReducer,
-    },
+      auth: authReducer
+    }
   });
-
-const renderWithStore = (
-  store = createTestStore(),
-) => {
-  const result = render(
-    <Provider store={store}>
-      <Login />
-    </Provider>,
-  );
-
-  return {
-    store,
-    ...result,
-  };
 };
 
-describe('Login component tests', () => {
-  test('renders the login form with email, password, and submit fields', () => {
-    const { container } =
-      renderWithStore();
+const renderWithRedux = (component) => {
+  const store = createMockStore();
+  return render(
+    <Provider store={store}>
+      {component}
+    </Provider>
+  );
+};
 
-    const labels =
-      container.querySelectorAll('label');
+test('testing signin form elements', () => {
+  const { container } = renderWithRedux(<Login />);
 
-    const inputs =
-      container.querySelectorAll('input');
+  const inputElements = container.querySelectorAll('input[type="email"], input[type="text"], input[type="password"]');
 
-    expect(labels).toHaveLength(2);
-    expect(inputs).toHaveLength(3);
+  const emailLabelElement = screen.getByLabelText(/email/i);
+  const passwordLabelElement = screen.getByLabelText(/password/i);
+  const buttonElementText = screen.getByRole('button', { name: 'OK' })
 
-    expect(
-      screen.getByLabelText(/email/i),
-    ).toBeInTheDocument();
+  expect(inputElements.length).toBeGreaterThanOrEqual(2);
+  expect(emailLabelElement).toBeInTheDocument();
+  expect(passwordLabelElement).toBeInTheDocument();
+  expect(buttonElementText).toBeInTheDocument();
+});
 
-    expect(
-      screen.getByLabelText(/password/i),
-    ).toBeInTheDocument();
+test('it should check that the email input element will be focused whenever the associated label is clicked', async () => {
+  renderWithRedux(<Login />)
 
-    expect(
-      screen.getByDisplayValue('OK'),
-    ).toBeInTheDocument();
-  });
+  const emailInput = screen.getByLabelText('Email');
+  const emailLabel = screen.getByText('Email');
 
-  test('focuses the corresponding input when each label is clicked', async () => {
-    const user = userEvent.setup();
+  userEvent.click(emailLabel);
 
-    renderWithStore();
-
-    const emailInput =
-      screen.getByLabelText(/email/i);
-
-    const passwordInput =
-      screen.getByLabelText(/password/i);
-
-    const emailLabel =
-      screen.getByText(/^email$/i);
-
-    const passwordLabel =
-      screen.getByText(/^password$/i);
-
-    await user.click(emailLabel);
-
+  await waitFor(() => {
     expect(emailInput).toHaveFocus();
+  });
+})
 
-    await user.click(passwordLabel);
+test('it should check that the password input element will be focused whenver the associated label is clicked', async () => {
+  renderWithRedux(<Login />)
 
+  const passwordLabel = screen.getByText('Password');
+  const passwordInput = screen.getByLabelText('Password');
+
+  userEvent.click(passwordLabel);
+
+  await waitFor(() => {
     expect(passwordInput).toHaveFocus();
   });
+});
 
-  test('submit input is disabled by default', () => {
-    renderWithStore();
+test('submit button is disabled by default', () => {
+  renderWithRedux(<Login />);
+  const submitButton = screen.getByText('OK');
 
-    expect(
-      screen.getByDisplayValue('OK'),
-    ).toBeDisabled();
-  });
+  expect(submitButton).toBeDisabled();
+});
 
-  test('submit input stays disabled with an invalid email', async () => {
-    const user = userEvent.setup();
+test('submit button is enabled only with a valid email and password of at least 8 characters', () => {
+  renderWithRedux(<Login />);
 
-    renderWithStore();
+  const emailInput = screen.getByLabelText('Email');
+  const passwordInput = screen.getByLabelText('Password');
+  const submitButton = screen.getByText('OK');
 
-    await user.type(
-      screen.getByLabelText(/email/i),
-      'invalid-email',
-    );
+  expect(submitButton).toBeDisabled();
 
-    await user.type(
-      screen.getByLabelText(/password/i),
-      'password123',
-    );
+  fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+  fireEvent.change(passwordInput, { target: { value: '123' } });
+  expect(submitButton).toBeDisabled();
 
-    expect(
-      screen.getByDisplayValue('OK'),
-    ).toBeDisabled();
-  });
+  fireEvent.change(emailInput, { target: { value: 'test.com' } });
+  fireEvent.change(passwordInput, { target: { value: '12345678' } });
+  expect(submitButton).toBeDisabled();
 
-  test('submit input stays disabled with a password shorter than 8 characters', async () => {
-    const user = userEvent.setup();
+  fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+  fireEvent.change(passwordInput, { target: { value: '12345678' } });
+  expect(submitButton).not.toBeDisabled();
+});
 
-    renderWithStore();
+test('should call logIn function on form submission', () => {
+  const store = createMockStore();
+  const dispatchSpy = jest.spyOn(store, 'dispatch');
 
-    await user.type(
-      screen.getByLabelText(/email/i),
-      'test@example.com',
-    );
+  render(
+    <Provider store={store}>
+      <Login />
+    </Provider>
+  );
 
-    await user.type(
-      screen.getByLabelText(/password/i),
-      'pass123',
-    );
+  const emailInput = screen.getByLabelText(/email/i);
+  const passwordInput = screen.getByLabelText(/password/i);
 
-    expect(
-      screen.getByDisplayValue('OK'),
-    ).toBeDisabled();
-  });
+  fireEvent.change(emailInput, { target: { value: 'test@test.com' } });
+  fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-  test('submit input becomes enabled when the email and password are valid', async () => {
-    const user = userEvent.setup();
+  const form = screen.getByRole('form');
+  fireEvent.submit(form);
 
-    renderWithStore();
-
-    await user.type(
-      screen.getByLabelText(/email/i),
-      'test@example.com',
-    );
-
-    await user.type(
-      screen.getByLabelText(/password/i),
-      'password123',
-    );
-
-    expect(
-      screen.getByDisplayValue('OK'),
-    ).toBeEnabled();
-  });
-
-  test('sets isLoggedIn to true after submitting valid credentials', async () => {
-    const user = userEvent.setup();
-
-    const {
-      store,
-    } = renderWithStore();
-
-    await user.type(
-      screen.getByLabelText(/email/i),
-      'student@example.com',
-    );
-
-    await user.type(
-      screen.getByLabelText(/password/i),
-      'password123',
-    );
-
-    await user.click(
-      screen.getByDisplayValue('OK'),
-    );
-
-    const authState =
-      store.getState().auth;
-
-    expect(
-      authState.isLoggedIn,
-    ).toBe(true);
-
-    expect(
-      authState.user,
-    ).toEqual({
-      email: 'student@example.com',
-      password: 'password123',
-    });
-  });
-
-  test('keeps isLoggedIn false when credentials are invalid', async () => {
-    const user = userEvent.setup();
-
-    const {
-      store,
-    } = renderWithStore();
-
-    await user.type(
-      screen.getByLabelText(/email/i),
-      'invalid-email',
-    );
-
-    await user.type(
-      screen.getByLabelText(/password/i),
-      'password123',
-    );
-
-    expect(
-      screen.getByDisplayValue('OK'),
-    ).toBeDisabled();
-
-    const authState =
-      store.getState().auth;
-
-    expect(
-      authState.isLoggedIn,
-    ).toBe(false);
-
-    expect(
-      authState.user,
-    ).toEqual({
-      email: '',
-      password: '',
-    });
-  });
+  expect(dispatchSpy).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: 'auth/login',
+      payload: { email: 'test@test.com', password: 'password123' }
+    })
+  );
 });

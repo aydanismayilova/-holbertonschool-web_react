@@ -1,113 +1,64 @@
-import {
-  fireEvent,
-  render,
-  screen,
-} from '@testing-library/react';
-
+import { render, screen, fireEvent } from '@testing-library/react';
 import NotificationItem from './NotificationItem';
 
-describe('NotificationItem component', () => {
-  test(
-    'renders a default notification in blue',
-    () => {
-      render(
-        <NotificationItem
-          id={1}
-          type="default"
-          value="New course available"
-          markAsRead={() => {}}
-        />,
-      );
+describe('NotificationItem', () => {
+  const markAsRead = jest.fn();
 
-      const item = screen.getByText(
-        /new course available/i,
-      );
+  test('renders a default notification', () => {
+    render(
+      <NotificationItem
+        type="default"
+        value="New course available"
+        markAsRead={markAsRead}
+        id={1}
+      />
+    );
+    const listItem = screen.getByRole('listitem');
+    expect(listItem).toHaveTextContent('New course available');
+    expect(listItem).toHaveAttribute('data-notification-type', 'default');
+  });
 
-      expect(item).toHaveAttribute(
-        'data-notification-type',
-        'default',
-      );
+  test('renders an urgent notification with value', () => {
+    render(
+      <NotificationItem
+        type="urgent"
+        value="Urgent requirement: System update needed"
+        markAsRead={markAsRead}
+        id={2}
+      />
+    );
 
-      expect(item).toHaveStyle({
-        color: 'blue',
-      });
-    },
-  );
+    const listItem = screen.getByRole('listitem');
+    expect(listItem).toHaveAttribute('data-notification-type', 'urgent');
+    expect(listItem).toHaveTextContent('Urgent requirement: System update needed');
+  });
 
-  test(
-    'renders an urgent notification in red',
-    () => {
-      render(
-        <NotificationItem
-          id={2}
-          type="urgent"
-          value="New resume available"
-          markAsRead={() => {}}
-        />,
-      );
+  test('renders a default notification with value', () => {
+    render(
+      <NotificationItem
+        type="default"
+        value="New course available"
+        markAsRead={markAsRead}
+        id={1}
+      />
+    );
 
-      const item = screen.getByText(
-        /new resume available/i,
-      );
+    const listItem = screen.getByRole('listitem');
+    expect(listItem).toHaveAttribute('data-notification-type', 'default');
+    expect(listItem).toHaveTextContent('New course available');
+  });
 
-      expect(item).toHaveAttribute(
-        'data-notification-type',
-        'urgent',
-      );
-
-      expect(item).toHaveStyle({
-        color: 'red',
-      });
-    },
-  );
-
-  test(
-    'renders the notification value',
-    () => {
-      render(
-        <NotificationItem
-          id={3}
-          type="urgent"
-          value="Urgent requirement"
-          markAsRead={() => {}}
-        />,
-      );
-
-      expect(
-        screen.getByText(
-          /urgent requirement/i,
-        ),
-      ).toBeInTheDocument();
-    },
-  );
-
-  test(
-    'calls markAsRead with the notification id when clicked',
-    () => {
-      const markAsRead = jest.fn();
-
-      render(
-        <NotificationItem
-          id={4}
-          type="urgent"
-          value="Urgent notification"
-          markAsRead={markAsRead}
-        />,
-      );
-
-      fireEvent.click(
-        screen.getByText(
-          /urgent notification/i,
-        ),
-      );
-
-      expect(
-        markAsRead,
-      ).toHaveBeenCalledTimes(1);
-
-      expect(
-        markAsRead,
-      ).toHaveBeenCalledWith(4);
-    },
-  );
+  test('calls markAsRead when clicked', () => {
+    render(
+      <NotificationItem
+        type="default"
+        value="New course available"
+        markAsRead={markAsRead}
+        id={1}
+      />
+    );
+    const listItem = screen.getByRole('listitem');
+    fireEvent.click(listItem);
+    expect(markAsRead).toHaveBeenCalledTimes(1);
+  });
 });

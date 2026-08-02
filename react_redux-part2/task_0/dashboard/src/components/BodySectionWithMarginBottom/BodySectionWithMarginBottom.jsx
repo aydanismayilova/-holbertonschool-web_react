@@ -1,23 +1,20 @@
+import { StyleSheet, css } from 'aphrodite';
 import BodySection from '../BodySection/BodySection';
 
-function BodySectionWithMarginBottom({
-  title = '',
-  children = null,
-}) {
+const styles = StyleSheet.create({
+  bodySectionWithMargin: {
+    marginBottom: '40px'
+  }
+});
+
+function BodySectionWithMarginBottom({ title, children }) {
   return (
-    <div
-      className="
-        bodySectionWithMargin
-        mb-6
-        min-[520px]:mb-8
-        min-[912px]:mb-10
-      "
-    >
+    <div className={css(styles.bodySectionWithMargin)}>
       <BodySection title={title}>
         {children}
       </BodySection>
     </div>
-  );
+  )
 }
 
 export default BodySectionWithMarginBottom;

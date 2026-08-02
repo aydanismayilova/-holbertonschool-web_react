@@ -1,106 +1,82 @@
-import {
-  fireEvent,
-  render,
-  screen,
-} from '@testing-library/react';
-
+import { render, screen, fireEvent } from '@testing-library/react';
 import NotificationItem from './NotificationItem';
 
-describe('NotificationItem component', () => {
-  test('renders a default notification in blue', () => {
-    render(
+
+test('it should call markAsRead with the correct id when the notification item is clicked', () => {
+  const mockMarkAsRead = jest.fn();
+  const props = {
+    id: 42,
+    type: 'default',
+    value: 'Test notification',
+    markAsRead: mockMarkAsRead,
+  };
+
+  render(<NotificationItem {...props} />);
+
+  const liElement = screen.getByRole('listitem');
+
+  fireEvent.click(liElement);
+
+  expect(mockMarkAsRead).toHaveBeenCalledTimes(1);
+  expect(mockMarkAsRead).toHaveBeenCalledWith(42);
+});
+
+describe('NotificationItem - React.memo behavior', () => {
+  let markAsRead;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    markAsRead = jest.fn();
+  });
+
+  test('should update when props change', () => {
+    const { rerender, container } = render(
       <NotificationItem
         id={1}
-        type="default"
-        value="New course available"
-      />,
-    );
-
-    const item = screen.getByText(
-      /new course available/i,
-    );
-
-    expect(item).toHaveAttribute(
-      'data-notification-type',
-      'default',
-    );
-
-    expect(item).toHaveClass(
-      'text-default-notification-item',
-    );
-  });
-
-  test('renders an urgent notification in red', () => {
-    render(
-      <NotificationItem
-        id={2}
         type="urgent"
-        value="New resume available"
-      />,
-    );
-
-    const item = screen.getByText(
-      /new resume available/i,
-    );
-
-    expect(item).toHaveAttribute(
-      'data-notification-type',
-      'urgent',
-    );
-
-    expect(item).toHaveClass(
-      'text-urgent-notification-item',
-    );
-  });
-
-  test('renders notification HTML', () => {
-    render(
-      <NotificationItem
-        id={3}
-        type="urgent"
-        html={{
-          __html:
-            '<strong>Urgent requirement</strong>',
-        }}
-      />,
-    );
-
-    const item = screen
-      .getByText(
-        /urgent requirement/i,
-      )
-      .closest('li');
-
-    expect(item).toHaveAttribute(
-      'data-notification-type',
-      'urgent',
-    );
-  });
-
-  test('calls markAsRead with the notification id when clicked', () => {
-    const markAsRead = jest.fn();
-
-    render(
-      <NotificationItem
-        id={4}
-        type="urgent"
-        value="Urgent notification"
+        value="New notification"
         markAsRead={markAsRead}
-      />,
+      />
     );
 
-    fireEvent.click(
-      screen.getByText(
-        /urgent notification/i,
-      ),
+    const firstRender = container.querySelector('[data-notification-type]').textContent;
+
+    rerender(
+      <NotificationItem
+        id={1}
+        type="urgent"
+        value="Updated notification"
+        markAsRead={markAsRead}
+      />
     );
 
-    expect(
-      markAsRead,
-    ).toHaveBeenCalledTimes(1);
+    const secondRender = container.querySelector('[data-notification-type]').textContent;
+    expect(secondRender).not.toBe(firstRender);
+    expect(secondRender).toBe('Updated notification');
+  });
 
-    expect(
-      markAsRead,
-    ).toHaveBeenCalledWith(4);
+  test('should not re-render when props do not change', () => {
+    const { rerender, container } = render(
+      <NotificationItem
+        id={1}
+        type="urgent"
+        value="New notification"
+        markAsRead={markAsRead}
+      />
+    );
+
+    const firstElement = container.querySelector('[data-notification-type]');
+
+    rerender(
+      <NotificationItem
+        id={1}
+        type="urgent"
+        value="New notification"
+        markAsRead={markAsRead}
+      />
+    );
+
+    const secondElement = container.querySelector('[data-notification-type]');
+    expect(secondElement.textContent).toBe(firstElement.textContent);
   });
 });

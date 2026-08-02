@@ -1,10 +1,7 @@
-import authReducer, {
-  login,
-  logout,
-} from '../auth/authSlice.js';
+import authReducer, { login, logout } from '../auth/authSlice';
 
 describe('authSlice', () => {
-  const expectedInitialState = {
+  const initialState = {
     user: {
       email: '',
       password: '',
@@ -12,59 +9,26 @@ describe('authSlice', () => {
     isLoggedIn: false,
   };
 
-  test('Should return the initial state by default', () => {
-    const state = authReducer(undefined, {
-      type: 'unknown',
-    });
-
-    expect(state).toEqual(expectedInitialState);
+  test('should return the initial state', () => {
+    expect(authReducer(undefined, { type: 'unknown' })).toEqual(initialState);
   });
 
-  test('Should update the state correctly with login action', () => {
-    const credentials = {
-      email: 'student@example.com',
-      password: 'password123',
-    };
-
-    const state = authReducer(
-      expectedInitialState,
-      login(credentials),
-    );
-
-    expect(state.user.email).toBe(
-      'student@example.com',
-    );
-    expect(state.user.password).toBe(
-      'password123',
-    );
-    expect(state.isLoggedIn).toBe(true);
-
-    expect(state).toEqual({
-      user: {
-        email: 'student@example.com',
-        password: 'password123',
-      },
+  test('should handle login', () => {
+    const user = { email: 'test@example.com', password: 'password123' };
+    const action = login(user);
+    const expectedState = {
+      user,
       isLoggedIn: true,
-    });
+    };
+    expect(authReducer(initialState, action)).toEqual(expectedState);
   });
 
-  test('Should reset the state correctly with logout action', () => {
+  test('should handle logout', () => {
     const loggedInState = {
-      user: {
-        email: 'student@example.com',
-        password: 'password123',
-      },
+      user: { email: 'test@example.com', password: 'password123' },
       isLoggedIn: true,
     };
-
-    const state = authReducer(
-      loggedInState,
-      logout(),
-    );
-
-    expect(state.user.email).toBe('');
-    expect(state.user.password).toBe('');
-    expect(state.isLoggedIn).toBe(false);
-    expect(state).toEqual(expectedInitialState);
+    const action = logout();
+    expect(authReducer(loggedInState, action)).toEqual(initialState);
   });
 });

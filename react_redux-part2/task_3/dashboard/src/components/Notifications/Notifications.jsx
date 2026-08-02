@@ -1,268 +1,178 @@
-import {
-  useEffect,
-  useState,
-} from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { markNotificationAsRead } from '../../features/notifications/notificationsSlice';
+import NotificationItem from '../NotificationItem/NotificationItem';
+import { getFilteredNotifications } from '../../features/selectors/notificationSelector';
+import closeIcon from '../../assets/close-icon.png';
+import { StyleSheet, css } from "aphrodite";
 
-import {
-  useDispatch,
-  useSelector,
-} from 'react-redux';
 
-import NotificationItem from
-  '../NotificationItem/NotificationItem';
+const opacityKeyframes = {
+  from: {
+    opacity: 0.5,
+  },
+  to: {
+    opacity: 1,
+  },
+};
 
-import {
-  fetchNotifications,
-  markNotificationAsRead,
-} from '../../features/notifications/notificationsSlice';
+const bounceKeyframes = {
+  "0%": {
+    transform: "translateY(0px)",
+  },
+  "50%": {
+    transform: "translateY(-5px)",
+  },
+  "100%": {
+    transform: "translateY(5px)",
+  },
+};
 
-import {
-  getFilteredNotifications,
-} from '../../features/selectors/notificationsSelector';
+const styles = StyleSheet.create({
+  notificationItems: {
+    position: "relative",
+    border: "3px dotted #e1003c",
+    padding: "5px",
+    fontFamily: "Roboto, sans-serif",
+    width: "25%",
+    float: "right",
+    marginTop: "20px",
+    maxHeight: "25vh",
+    overflowY: "auto",
+    opacity: 0,
+    visibility: "hidden",
+    transition: "opacity 0.3s ease, visibility 0.3s ease",
+    "@media (max-width: 900px)": {
+      position: "fixed",
+      top: 0,
+      left: 0,
+      width: "100%",
+      height: "100%",
+      border: "none",
+      padding: 0,
+      margin: 0,
+      fontSize: "20px",
+      backgroundColor: "white",
+      zIndex: 1000,
+    },
+  },
+  visible: {
+    opacity: 1,
+    visibility: "visible",
+  },
+  ul: {
+    "@media (max-width: 900px)": {
+      padding: 0,
+    },
+  },
+  p: {
+    margin: 0,
+    "@media (max-width: 900px)": {
+      fontSize: "20px",
+    },
+  },
+  button: {
+    position: "absolute",
+    cursor: "pointer",
+    right: "calc(0% - 480px)",
+    top: "calc(0% - 480px)",
+    background: "transparent",
+    transform: "scale(0.012)",
+    WebkitTransform: "scale(0.012)",
+    MozTransform: "scale(0.012)",
+    msTransform: "scale(0.012)",
+    OTransform: "scale(0.012)",
+  },
+  menuItem: {
+    float: "right",
+    position: "absolute",
+    right: "10px",
+    top: "2px",
+    backgroundColor: "#fff8f8",
+    cursor: "pointer",
+    ":hover": {
+      animationName: [opacityKeyframes, bounceKeyframes],
+      animationDuration: "1s, 0.5s",
+      animationIterationCount: "3, 3",
+    },
+  },
+  loading: {
+    fontSize: "1.2rem",
+    fontWeight: "bold",
+    color: "rgb(114, 111, 111)",
+    float: "right",
+    position: "absolute",
+    right: "20px",
+    top: "25px",
+  }
+});
 
-function Notifications() {
+
+const Notifications = memo(function Notifications() {
   const dispatch = useDispatch();
-
-  const [displayDrawer, setDisplayDrawer] =
-    useState(false);
-
-  /*
-   * All notifications are shown initially.
-   * Clicking a filter button changes this value.
-   */
-  const [currentFilter, setCurrentFilter] =
-    useState('all');
-
-  const filteredNotifications = useSelector(
-    (state) =>
-      getFilteredNotifications(
-        state,
-        currentFilter,
-      ),
+  const { loading } = useSelector((state) => state.notifications);
+  const [currentFilter, setCurrentFilter] = useState('all');
+  const filteredNotifications = useSelector(state => 
+    getFilteredNotifications(state, currentFilter)
   );
+  const DrawerRef = useRef(null);
 
-  useEffect(() => {
-    dispatch(fetchNotifications());
+  const handleToggleDrawer = useCallback(() => {
+    if (DrawerRef.current) {
+      DrawerRef.current.classList.toggle(css(styles.visible));
+    }
+  }, []);
+
+  const handleSetFilterUrgent = useCallback(() => {
+    setCurrentFilter(prev => prev === 'urgent' ? 'all' : 'urgent');
+  }, []);
+
+  const handleSetFilterDefault = useCallback(() => {
+    setCurrentFilter(prev => prev === 'default' ? 'all' : 'default');
+  }, []);
+  
+  const handleMarkNotificationAsRead = useCallback((id) => {
+    dispatch(markNotificationAsRead(id));
   }, [dispatch]);
 
-  const handleDisplayDrawer = () => {
-    setDisplayDrawer(true);
-  };
-
-  const handleHideDrawer = () => {
-    setDisplayDrawer(false);
-  };
-
-  const handleMarkAsRead = (id) => {
-    dispatch(markNotificationAsRead(id));
-  };
-
-  const handleSetFilterUrgent = () => {
-    setCurrentFilter((previousFilter) =>
-      previousFilter === 'urgent'
-        ? 'all'
-        : 'urgent',
-    );
-  };
-
-  const handleSetFilterDefault = () => {
-    setCurrentFilter((previousFilter) =>
-      previousFilter === 'default'
-        ? 'all'
-        : 'default',
-    );
-  };
-
-  const handleTitleKeyDown = (event) => {
-    if (
-      event.key === 'Enter' ||
-      event.key === ' '
-    ) {
-      event.preventDefault();
-      handleDisplayDrawer();
-    }
-  };
-
   return (
-    <div
-      className="
-        relative
-        min-[912px]:ml-auto
-        min-[912px]:w-1/3
-      "
-    >
-      <p
-        role="button"
-        tabIndex="0"
-        className="
-          notification-title
-          cursor-pointer
-          text-right
-          text-xs
-          min-[912px]:text-[8px]
-        "
-        onClick={handleDisplayDrawer}
-        onKeyDown={handleTitleKeyDown}
-      >
+    <>
+      <div className={css(styles.menuItem)} onClick={handleToggleDrawer}>
         Your notifications
-      </p>
-
-      <div
-        className={`
-          Notifications
-          notification-items
-          fixed
-          inset-0
-          z-50
-          h-screen
-          w-screen
-          border
-          border-dashed
-          border-main
-          bg-white
-          p-3
-          text-sm
-
-          min-[520px]:text-base
-
-          min-[912px]:absolute
-          min-[912px]:inset-auto
-          min-[912px]:right-0
-          min-[912px]:top-6
-          min-[912px]:h-auto
-          min-[912px]:max-h-[15vh]
-          min-[912px]:w-full
-          min-[912px]:overflow-x-hidden
-          min-[912px]:overflow-y-auto
-          min-[912px]:p-[6px]
-          min-[912px]:text-[8px]
-
-          ${
-            displayDrawer
-              ? 'visible'
-              : 'hidden'
-          }
-        `}
-      >
-        <button
-          type="button"
-          aria-label="Close"
-          className="
-            absolute
-            right-3
-            top-3
-            cursor-pointer
-            border-none
-            bg-transparent
-            text-lg
-
-            min-[912px]:right-1
-            min-[912px]:top-0
-            min-[912px]:text-xs
-          "
-          onClick={handleHideDrawer}
-        >
-          ×
-        </button>
-
-        <div
-          className="
-            mb-4
-            flex
-            items-center
-            gap-3
-            pr-8
-
-            min-[912px]:mb-1
-            min-[912px]:gap-1
-          "
-        >
-          <button
-            type="button"
-            aria-label="Filter urgent notifications"
-            className={`
-              cursor-pointer
-              border-none
-              bg-transparent
-              ${
-                currentFilter === 'urgent'
-                  ? 'font-bold'
-                  : ''
-              }
-            `}
-            onClick={handleSetFilterUrgent}
-          >
-            ‼️
-          </button>
-
-          <button
-            type="button"
-            aria-label="Filter default notifications"
-            className={`
-              cursor-pointer
-              border-none
-              bg-transparent
-              ${
-                currentFilter === 'default'
-                  ? 'font-bold'
-                  : ''
-              }
-            `}
-            onClick={handleSetFilterDefault}
-          >
-            ??
-          </button>
-        </div>
-
-        {filteredNotifications.length === 0 ? (
-          <p className="pr-8">
-            No new notification for now
-          </p>
-        ) : (
-          <>
-            <p
-              className="
-                mb-3
-                pr-8
-
-                min-[912px]:mb-1
-              "
-            >
-              Here is the list of notifications
-            </p>
-
-            <ul
-              className="
-                list-disc
-                space-y-2
-                pl-5
-                pr-2
-                break-words
-                overflow-hidden
-
-                min-[912px]:space-y-1
-                min-[912px]:pl-3
-              "
-            >
-              {filteredNotifications.map(
-                (notification) => (
+      </div>
+      {loading ? (
+        <div className={css(styles.loading)}>Loading...</div>
+      ) : (
+        <div className={css(styles.notificationItems)} ref={DrawerRef}>
+          {filteredNotifications.length > 0 ? (
+            <>
+              <p className={css(styles.p)}>Here is the list of notifications</p>
+              <button className={css(styles.button)} onClick={handleToggleDrawer} aria-label="Close">
+                <img src={closeIcon} alt="close icon" />
+              </button>
+              <div>
+                <button className='urgent' onClick={handleSetFilterUrgent}>‼️</button>
+                <button className='default' onClick={handleSetFilterDefault}>??</button>
+              </div>
+              <ul className={css(styles.ul)}>
+                {filteredNotifications.map((notification) => (
                   <NotificationItem
                     key={notification.id}
                     id={notification.id}
                     type={notification.type}
                     value={notification.value}
-                    markAsRead={
-                      handleMarkAsRead
-                    }
+                    markAsRead={handleMarkNotificationAsRead}
                   />
-                ),
-              )}
-            </ul>
-          </>
-        )}
-      </div>
-    </div>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className={css(styles.p)}>No new notifications for now</p>
+          )}
+        </div>
+      )}
+    </>
   );
-}
+});
 
 export default Notifications;

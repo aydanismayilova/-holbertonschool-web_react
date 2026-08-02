@@ -1,173 +1,106 @@
-import {
-  useCallback,
-} from 'react';
-import {
-  useDispatch,
-} from 'react-redux';
+import { useDispatch } from 'react-redux';
+import WithLogging from '../../components/HOC/WithLogging';
+import useLogin from '../../hooks/useLogin';
+import { login } from '../../features/auth/authSlice';
+import { StyleSheet, css } from "aphrodite";
 
-import WithLogging from '../../components/HOC/WithLogging.jsx';
-import {
-  login,
-} from '../../features/auth/authSlice.js';
-import useLogin from '../../hooks/useLogin.jsx';
+const styles = StyleSheet.create({
+  body: {
+    display: "flex",
+    flexDirection: "column",
+    height: "60vh",
+    padding: "20px 20px 20px 40px",
+    borderTop: "5px red solid",
+  },
+  p: {
+    fontFamily: "Roboto, sans-serif",
+    fontSize: "1.3rem",
+  },
+  form: {
+    margin: "20px 0",
+    fontSize: "1.2rem",
+    fontFamily: "Roboto, sans-serif",
+    display: "flex",
+    flexDirection: "row",
+    "@media (max-width: 900px)": {
+      flexDirection: "column",
+    },
+  },
+  label: {
+    paddingRight: "10px",
+    "@media (max-width: 900px)": {
+      display: "block",
+    },
+  },
+  input: {
+    marginRight: "10px",
+    "@media (max-width: 900px)": {
+      display: "block",
+      marginBottom: "10px",
+      paddingBottom: "5px",
+      paddingTop: "5px",
+      fontSize: "20px",
+      width: "100%",
+      boxSizing: "border-box",
+    },
+  },
+  button: {
+    cursor: "pointer",
+    "@media (max-width: 900px)": {
+      display: "block",
+      marginTop: "10px",
+      paddingBottom: "5px",
+      paddingTop: "5px",
+      fontSize: "16px",
+      width: "100%",
+      boxSizing: "border-box",
+    },
+  },
+});
 
 function Login() {
   const dispatch = useDispatch();
-
-  const logIn = useCallback(
-    (email, password) => {
-      dispatch(
-        login({
-          email,
-          password,
-        }),
-      );
-    },
-    [dispatch],
-  );
-
   const {
     email,
     password,
     enableSubmit,
     handleChangeEmail,
     handleChangePassword,
-    handleLoginSubmit,
-  } = useLogin(logIn);
+    handleLoginSubmit
+  } = useLogin({ onLogin: (email, password) => dispatch(login({ email, password })) });
 
   return (
-    <div
-      className="
-        App-body
-        flex-1
-        border-t-2
-        border-main
-        px-[10px]
-        py-[10px]
-        text-[10px]
-        min-[912px]:text-[8px]
-      "
-    >
-      <p
-        className="
-          mb-4
-          text-[10px]
-          min-[520px]:mb-3
-          min-[912px]:mb-2
-          min-[912px]:text-[8px]
-        "
-      >
-        Login to access the full dashboard
-      </p>
-
-      <form
-        onSubmit={handleLoginSubmit}
-        className="
-          flex
-          w-full
-          flex-col
-          items-start
-          gap-3
-          min-[520px]:flex-row
-          min-[520px]:flex-wrap
-          min-[520px]:items-center
-          min-[520px]:gap-2
-        "
-      >
-        <label
-          htmlFor="email"
-          className="
-            flex
-            w-full
-            flex-col
-            gap-1
-            min-[520px]:w-auto
-            min-[520px]:flex-row
-            min-[520px]:items-center
-          "
-        >
-          Email
-
+    <form aria-label="form" onSubmit={handleLoginSubmit}>
+      <div className={css(styles.body)}>
+        <p className={css(styles.p)}>Login to access the full dashboard</p>
+        <div className={css(styles.form)}>
+          <label htmlFor="email" className={css(styles.label)}>Email</label>
           <input
             type="email"
-            id="email"
             name="email"
+            id="email"
+            className={css(styles.input)}
             value={email}
             onChange={handleChangeEmail}
-            className="
-              h-7
-              w-40
-              rounded
-              border
-              border-gray-400
-              px-2
-              text-[10px]
-              min-[520px]:ml-1
-              min-[912px]:h-4
-              min-[912px]:w-28
-              min-[912px]:text-[8px]
-            "
           />
-        </label>
-
-        <label
-          htmlFor="password"
-          className="
-            flex
-            w-full
-            flex-col
-            gap-1
-            min-[520px]:w-auto
-            min-[520px]:flex-row
-            min-[520px]:items-center
-          "
-        >
-          Password
-
+          <label htmlFor="password" className={css(styles.label)}>Password</label>
           <input
             type="password"
-            id="password"
             name="password"
+            id="password"
+            className={css(styles.input)}
             value={password}
             onChange={handleChangePassword}
-            className="
-              h-7
-              w-40
-              rounded
-              border
-              border-gray-400
-              px-2
-              text-[10px]
-              min-[520px]:ml-1
-              min-[912px]:h-4
-              min-[912px]:w-28
-              min-[912px]:text-[8px]
-            "
           />
-        </label>
-
-        <input
-          type="submit"
-          value="OK"
-          disabled={!enableSubmit}
-          className="
-            h-7
-            w-auto
-            cursor-pointer
-            rounded
-            border
-            border-gray-400
-            px-3
-            text-[10px]
-            disabled:cursor-not-allowed
-            disabled:opacity-50
-            min-[912px]:h-4
-            min-[912px]:px-2
-            min-[912px]:text-[8px]
-          "
-        />
-      </form>
-    </div>
+          <input
+            type="submit"
+            value="OK"
+            className={css(styles.button)}
+            disabled={!enableSubmit}
+          />
+        </div>
+      </div>
+    </form>
   );
 }
 

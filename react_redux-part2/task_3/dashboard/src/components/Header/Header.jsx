@@ -1,119 +1,55 @@
-import {
-  useDispatch,
-  useSelector,
-} from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { logout } from '../../features/auth/authSlice';
+import logo from '../../assets/holberton-logo.jpg';
+import { StyleSheet, css } from "aphrodite";
 
-import holbertonLogo from '../../assets/holberton-logo.jpg';
-import {
-  logout,
-} from '../../features/auth/authSlice.js';
+const styles = StyleSheet.create({
+  header: {
+    display: "flex",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  logo: {
+    height: "30vmin",
+    pointerEvents: "none",
+  },
+  h1: {
+    color: "#e1003c",
+    fontFamily: "Roboto, sans-serif",
+    fontWeight: "bold",
+    fontSize: "2.5rem",
+    margin: 0,
+  },
+  logoutSection: {
+    fontFamily: "Roboto, sans-serif",
+    fontSize: "1.2rem",
+    marginLeft: "auto",
+  },
+  a: {
+    fontFamily: "Roboto, sans-serif",
+    fontSize: "1.2rem",
+    cursor: "pointer",
+  },
+});
 
-function Header() {
+
+export default function Header() {
   const dispatch = useDispatch();
+  const { isLoggedIn, user } = useSelector((state) => state.auth);
 
-  const auth = useSelector(
-    (state) => state.auth,
-  );
-
-  const user = auth?.user ?? {
-    email: '',
-    password: '',
-  };
-
-  const isLoggedIn =
-    auth?.isLoggedIn ??
-    user?.isLoggedIn ??
-    false;
-
-  const handleLogout = (event) => {
-    event.preventDefault();
+  const handleLogout = () => {
     dispatch(logout());
   };
 
   return (
-    <header
-      className="
-        flex
-        flex-col
-        items-center
-        justify-center
-        min-[912px]:flex-row
-        min-[912px]:justify-start
-        min-[912px]:px-0
-      "
-    >
-      <img
-        src={holbertonLogo}
-        alt="holberton logo"
-        className="
-          -mt-10
-          h-100
-          w-100
-          object-contain
-          min-[520px]:h-80
-          min-[520px]:w-80
-          min-[912px]:h-40
-          min-[912px]:w-40
-        "
-      />
-
-      <div
-        className="
-          flex
-          flex-col
-          items-center
-          min-[912px]:ml-5
-          min-[912px]:flex-row
-          min-[912px]:items-center
-          min-[912px]:gap-1
-        "
-      >
-        <h1
-          className="
-            -mt-20
-            -ml-10
-            text-center
-            text-3xl
-            font-bold
-            text-main
-            min-[520px]:text-3xl
-            min-[912px]:mt-0
-            min-[912px]:text-4xl
-          "
-        >
-          School Dashboard
-        </h1>
-
-        {isLoggedIn && (
-          <div
-            id="logoutSection"
-            className="
-              whitespace-nowrap
-              text-xs
-              min-[912px]:text-[8px]
-            "
-          >
-            Welcome{' '}
-            <strong>{user.email}</strong>{' '}
-
-            <a
-              href="#logout"
-              onClick={handleLogout}
-              className="
-                cursor-pointer
-                text-purple-700
-                transition-colors
-                hover:text-red-600
-                active:text-red-600
-              "
-            >
-              (logout)
-            </a>
-          </div>
-        )}
-      </div>
-    </header>
+    <div className={css(styles.header)}>
+      <img src={logo} className={css(styles.logo)} alt="holberton logo" />
+      <h1 className={css(styles.h1)}>School Dashboard</h1>
+      {isLoggedIn ? (
+        <div id="logoutSection" className={css(styles.logoutSection)}>
+          Welcome <b>{user.email}</b> <a className={css(styles.a)} href="#" onClick={handleLogout}>(logout)</a>
+        </div>
+      ) : null}
+    </div>
   );
 }
-
-export default Header;

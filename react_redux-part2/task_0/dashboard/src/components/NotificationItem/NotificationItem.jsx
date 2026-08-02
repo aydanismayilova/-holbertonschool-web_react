@@ -1,58 +1,59 @@
-import { memo } from 'react';
+import { memo } from "react";
+import { StyleSheet, css } from "aphrodite";
 
-function NotificationItem({
-  id = 0,
-  type = 'default',
-  html = null,
-  value = '',
-  markAsRead = () => {},
+const styles = StyleSheet.create({
+  default: {
+    color: "blue",
+    "@media (max-width: 900px)": {
+      width: "100%",
+      borderBottom: "1px solid black",
+      fontSize: "20px",
+      padding: "10px 8px",
+      listStyle: "none",
+    },
+  },
+  urgent: {
+    color: "red",
+    "@media (max-width: 900px)": {
+      width: "100%",
+      borderBottom: "1px solid black",
+      fontSize: "20px",
+      padding: "10px 8px",
+      listStyle: "none",
+    },
+  },
+});
+
+const NotificationItem = memo(function NotificationItem({
+  type,
+  html,
+  value,
+  markAsRead,
+  id,
 }) {
-  const handleClick = () => {
-    markAsRead(id);
-  };
-
-  const colorClass =
-    type === 'urgent'
-      ? 'text-urgent-notification-item'
-      : 'text-default-notification-item';
-
-  const itemClass = `
-    ${colorClass}
-    block
-    cursor-pointer
-    border-b
-    border-gray-600
-    p-3
-    text-[15px]
-    leading-6
-    min-[520px]:text-base
-    min-[912px]:list-item
-    min-[912px]:border-0
-    min-[912px]:p-0
-    min-[912px]:text-[8px]
-    min-[912px]:leading-normal
-  `;
-
-  if (html) {
+  const itemStyle = type === "default" ? styles.default : styles.urgent;
+  // this console.log is only for test purposes and not mentionned/required in the student code
+  // console.log(`Rendering NotificationItem with id: ${id}, type: ${type}, value: ${value}`);
+  if (html !== undefined) {
     return (
       <li
+        className={css(itemStyle)}
         data-notification-type={type}
-        className={itemClass}
-        onClick={handleClick}
         dangerouslySetInnerHTML={html}
-      />
+        onClick={() => markAsRead(id)}
+      ></li>
+    );
+  } else {
+    return (
+      <li
+        className={css(itemStyle)}
+        data-notification-type={type}
+        onClick={() => markAsRead(id)}
+      >
+        {value}
+      </li>
     );
   }
+});
 
-  return (
-    <li
-      data-notification-type={type}
-      className={itemClass}
-      onClick={handleClick}
-    >
-      {value}
-    </li>
-  );
-}
-
-export default memo(NotificationItem);
+export default NotificationItem;

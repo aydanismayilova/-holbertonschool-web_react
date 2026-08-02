@@ -1,20 +1,21 @@
 import { Component } from 'react';
 
-function WithLogging(WrappedComponent) {
-  const componentName =
-    WrappedComponent.displayName
-    || WrappedComponent.name
-    || 'Component';
-
+const WithLogging = (WrappedComponent) => {
   class WithLoggingComponent extends Component {
     componentDidMount() {
-      console['log'](`Component ${componentName} is mounted`);
+      const componentName = WrappedComponent.name
+        ? WrappedComponent.name
+        : 'Component';
+
+      console.log(`Component ${componentName} is mounted`);
     }
 
     componentWillUnmount() {
-      console['log'](
-        `Component ${componentName} is going to unmount`
-      );
+      const componentName = WrappedComponent.name
+        ? WrappedComponent.name
+        : 'Component';
+
+      console.log(`Component ${componentName} is going to unmount`);
     }
 
     render() {
@@ -22,9 +23,9 @@ function WithLogging(WrappedComponent) {
     }
   }
 
-  WithLoggingComponent.displayName = `WithLogging(${componentName})`;
+  WithLoggingComponent.displayName = `WithLogging(${WrappedComponent.name || 'Component'})`;
 
   return WithLoggingComponent;
-}
+};
 
 export default WithLogging;

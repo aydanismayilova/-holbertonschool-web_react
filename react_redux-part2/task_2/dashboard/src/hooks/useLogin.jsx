@@ -1,33 +1,33 @@
+
 import { useState } from 'react';
 
-function useLogin(onLogin = () => {}) {
+const useLogin = ({ onLogin }) => {
   const [email, setEmail] = useState('');
-  const [password, setPassword] =
-    useState('');
+  const [password, setPassword] = useState('');
+  const [enableSubmit, setEnableSubmit] = useState(false);
 
-  const emailRegex =
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  const enableSubmit =
-    emailRegex.test(email)
-    && password.length >= 8;
-
-  const handleChangeEmail = (event) => {
-    setEmail(event.target.value);
+  const handleChangeEmail = (e) => {
+    const newEmail = e.target.value;
+    setEmail(newEmail);
+    setEnableSubmit(validateEmail(newEmail) && password.length >= 8);
   };
 
-  const handleChangePassword = (event) => {
-    setPassword(event.target.value);
+  const handleChangePassword = (e) => {
+    const newPassword = e.target.value;
+    setPassword(newPassword);
+    setEnableSubmit(validateEmail(email) && newPassword.length >= 8);
   };
 
-  const handleLoginSubmit = (event) => {
-    event.preventDefault();
-
-    if (!enableSubmit) {
-      return;
+  const handleLoginSubmit = (e) => {
+    e.preventDefault();
+    if (validateEmail(email) && password.length >= 8) {
+      onLogin(email, password);
     }
+  };
 
-    onLogin(email, password);
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
   };
 
   return {
@@ -38,6 +38,6 @@ function useLogin(onLogin = () => {}) {
     handleChangePassword,
     handleLoginSubmit,
   };
-}
+};
 
 export default useLogin;

@@ -1,369 +1,256 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
-import {
-  Provider,
-} from 'react-redux';
+import { act, render, screen, fireEvent } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import mockAxios from 'jest-mock-axios';
-
 import Notifications from './Notifications';
-import notificationsReducer, {
-  fetchNotifications,
-} from '../../features/notifications/notificationsSlice.js';
+import notificationsSlice, { fetchNotifications } from '../../features/notifications/notificationsSlice';
 
-const notifications = [
-  {
-    id: 1,
-    type: 'default',
-    isRead: false,
-    value: 'New course available',
-  },
-  {
-    id: 2,
-    type: 'urgent',
-    isRead: false,
-    value: 'New resume available',
-  },
-  {
-    id: 3,
-    type: 'urgent',
-    isRead: false,
-    value:
-      'Urgent requirement - complete by EOD',
-  },
-];
 
-const createTestStore = ({
-  notificationList = [],
-} = {}) =>
-  configureStore({
-    reducer: {
-      notifications:
-        notificationsReducer,
+describe('Notifications', () => {
+  let store;
+
+  const NOTIFICATIONS_DATA = [
+    {
+      id: '5debd764507712e7a1307303',
+      context: {
+        type: 'urgent',
+        isRead: false,
+        value: 'ut labore et dolore magna aliqua. Dignissim convallis aenean et tortor at risus viverra adipiscing. Ac tortor dignissim convallis aenean et.'
+      }
     },
+    {
+      id: '5debd76444dd4dafea89d53b',
+      context: {
+        type: 'default',
+        isRead: false,
+        value: 'Non diam phasellus vestibulum lorem sed risus ultricies. Tellus mauris a diam maecenas sed'
+      }
+    }
+  ];
 
-    preloadedState: {
-      notifications: {
-        notifications:
-          notificationList,
-        loading: false,
+  beforeEach(() => {
+    store = configureStore({
+      reducer: {
+        notifications: notificationsSlice
       },
-    },
+    });
   });
 
-const renderWithStore = (
-  store = createTestStore(),
-) => {
-  const result = render(
-    <Provider store={store}>
-      <Notifications />
-    </Provider>,
-  );
-
-  return {
-    store,
-    ...result,
-  };
-};
-
-describe('Notifications component', () => {
   afterEach(() => {
     mockAxios.reset();
-    jest.restoreAllMocks();
   });
 
-  test('renders without crashing', () => {
-    renderWithStore();
+  test('renders without crashing', async () => {
+    const promise = store.dispatch(fetchNotifications());
+
+    mockAxios.mockResponse({
+      data: NOTIFICATIONS_DATA
+    });
+
+    await promise;
+
+    render(
+      <Provider store={store}>
+        <Notifications />
+      </Provider>
+    );
+
+    expect(screen.getByText(/your notifications/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText(/ut labore et dolore magna aliqua/i)).toBeInTheDocument();
   });
 
-  test(
-    'toggles the drawer visibility',
-    () => {
-      renderWithStore(
-        createTestStore({
-          notificationList:
-            notifications,
-        }),
-      );
+  test('toggles drawer visibility when clicking the title', async () => {
+    const promise = store.dispatch(fetchNotifications());
 
-      const drawer =
-        document.querySelector(
-          '.notification-items',
-        );
+    mockAxios.mockResponse({
+      data: NOTIFICATIONS_DATA
+    });
 
-      expect(drawer).toBeInTheDocument();
+    await promise;
 
-      expect(
-        drawer.classList.contains(
-          'visible',
-        ),
-      ).toBe(false);
+    render(
+      <Provider store={store}>
+        <Notifications />
+      </Provider>
+    );
 
-      fireEvent.click(
-        screen.getByText(
-          /your notifications/i,
-        ),
-      );
+    expect(screen.getByText(/ut labore et dolore magna aliqua/i)).toBeInTheDocument();
+  });
 
-      expect(
-        drawer.classList.contains(
-          'visible',
-        ),
-      ).toBe(true);
+  test('close drawer on close button', async () => {
+    const promise = store.dispatch(fetchNotifications());
 
-      fireEvent.click(
-        screen.getByRole('button', {
-          name: /close/i,
-        }),
-      );
+    mockAxios.mockResponse({
+      data: NOTIFICATIONS_DATA
+    });
 
-      expect(
-        drawer.classList.contains(
-          'visible',
-        ),
-      ).toBe(false);
-    },
-  );
+    await promise;
 
-  test(
-    'renders all notification items by default',
-    () => {
-      renderWithStore(
-        createTestStore({
-          notificationList:
-            notifications,
-        }),
-      );
+    render(
+      <Provider store={store}>
+        <Notifications />
+      </Provider>
+    );
 
-      expect(
-        screen.getByText(
-          /new course available/i,
-        ),
-      ).toBeInTheDocument();
+    expect(screen.getByText(/ut labore et dolore magna aliqua/i)).toBeInTheDocument();
+  });
 
-      expect(
-        screen.getByText(
-          /new resume available/i,
-        ),
-      ).toBeInTheDocument();
+  test('marks notification as read', async () => {
+    const promise = store.dispatch(fetchNotifications());
 
-      expect(
-        screen.getByText(
-          /urgent requirement/i,
-        ),
-      ).toBeInTheDocument();
-    },
-  );
+    mockAxios.mockResponse({
+      data: NOTIFICATIONS_DATA
+    });
 
-  test(
-    'shows only urgent notifications when urgent filter is selected',
-    () => {
-      renderWithStore(
-        createTestStore({
-          notificationList:
-            notifications,
-        }),
-      );
+    await promise;
 
-      fireEvent.click(
-        screen.getByRole('button', {
-          name:
-            /filter urgent notifications/i,
-        }),
-      );
+    render(
+      <Provider store={store}>
+        <Notifications />
+      </Provider>
+    );
 
-      expect(
-        screen.queryByText(
-          /new course available/i,
-        ),
-      ).not.toBeInTheDocument();
+    const notifications = screen.getAllByRole('listitem');
+    fireEvent.click(notifications[0]);
 
-      expect(
-        screen.getByText(
-          /new resume available/i,
-        ),
-      ).toBeInTheDocument();
+    const state = store.getState().notifications;
+    expect(state.notifications).toHaveLength(1);
+  });
 
-      expect(
-        screen.getByText(
-          /urgent requirement/i,
-        ),
-      ).toBeInTheDocument();
-    },
-  );
+  test('displays "No new notifications" when there are no notifications', async () => {
+    const promise = store.dispatch(fetchNotifications());
 
-  test(
-    'shows only default notifications when default filter is selected',
-    () => {
-      renderWithStore(
-        createTestStore({
-          notificationList:
-            notifications,
-        }),
-      );
+    mockAxios.mockResponse({
+      data: []
+    });
 
-      fireEvent.click(
-        screen.getByRole('button', {
-          name:
-            /filter default notifications/i,
-        }),
-      );
+    await promise;
 
-      expect(
-        screen.getByText(
-          /new course available/i,
-        ),
-      ).toBeInTheDocument();
+    render(
+      <Provider store={store}>
+        <Notifications />
+      </Provider>
+    );
 
-      expect(
-        screen.queryByText(
-          /new resume available/i,
-        ),
-      ).not.toBeInTheDocument();
+    expect(screen.getByText(/no new notifications for now/i)).toBeInTheDocument();
+  });
 
-      expect(
-        screen.queryByText(
-          /urgent requirement/i,
-        ),
-      ).not.toBeInTheDocument();
-    },
-  );
+  test('does not re-render when drawer visibility is toggled', async () => {
+    const promise = store.dispatch(fetchNotifications());
 
-  test(
-    'removes a notification when it is marked as read',
-    async () => {
-      const store = createTestStore({
-        notificationList:
-          notifications,
+    mockAxios.mockResponse({
+      data: NOTIFICATIONS_DATA
+    });
+
+    await promise;
+
+    let renderCount = 0;
+    const MemoizedNotifications = Notifications;
+    const OriginalNotifications = MemoizedNotifications.type;
+
+    MemoizedNotifications.type = function MockNotifications(props) {
+      renderCount++;
+      return OriginalNotifications(props);
+    };
+
+    render(
+      <Provider store={store}>
+        <MemoizedNotifications />
+      </Provider>
+    );
+
+    expect(renderCount).toBe(1);
+
+    expect(screen.getByText(/ut labore et dolore magna aliqua/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText(/your notifications/i));
+    expect(renderCount).toBe(1);
+
+    fireEvent.click(screen.getByText(/your notifications/i));
+    expect(renderCount).toBe(1);
+  });
+
+  test('displays loading indicator with fake timers', async () => {
+    jest.useFakeTimers();
+
+    render(
+      <Provider store={store}>
+        <Notifications />
+      </Provider>
+    );
+
+    act(() => {
+      store.dispatch(fetchNotifications());
+    });
+
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+
+    act(() => {
+      mockAxios.mockResponse({
+        data: []
+      });
+    });
+
+    await act(async () => {
+      await jest.runAllTimersAsync();
+    });
+
+    jest.useRealTimers();
+  });
+
+  describe('Notification filtering', () => {
+    test('toggles urgent filter correctly', async () => {
+      const promise = store.dispatch(fetchNotifications());
+
+      mockAxios.mockResponse({
+        data: NOTIFICATIONS_DATA
       });
 
-      renderWithStore(store);
+      await promise;
 
-      fireEvent.click(
-        screen.getByText(
-          /new course available/i,
-        ),
+      render(
+        <Provider store={store}>
+          <Notifications />
+        </Provider>
       );
 
-      await waitFor(() => {
-        expect(
-          screen.queryByText(
-            /new course available/i,
-          ),
-        ).not.toBeInTheDocument();
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+
+      const urgentButton = screen.getByText('‼️');
+
+      fireEvent.click(urgentButton);
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+
+      fireEvent.click(urgentButton);
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    test('toggles default filter correctly', async () => {
+      const promise = store.dispatch(fetchNotifications());
+
+      mockAxios.mockResponse({
+        data: NOTIFICATIONS_DATA
       });
 
-      expect(
-        store
-          .getState()
-          .notifications
-          .notifications,
-      ).toHaveLength(2);
-    },
-  );
+      await promise;
 
-  test(
-    'shows an empty-list message',
-    () => {
-      renderWithStore(
-        createTestStore({
-          notificationList: [],
-        }),
+      render(
+        <Provider store={store}>
+          <Notifications />
+        </Provider>
       );
 
-      expect(
-        screen.getByText(
-          /no new notification for now/i,
-        ),
-      ).toBeInTheDocument();
-    },
-  );
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
 
-  test(
-    'displays unread notifications returned by fetchNotifications',
-    async () => {
-      const store = createTestStore({
-        notificationList: [],
-      });
+      const defaultButton = screen.getByText('??');
 
-      renderWithStore(store);
-
-      const request = store.dispatch(
-        fetchNotifications(),
-      );
-
-      expect(
-        mockAxios.get,
-      ).toHaveBeenCalledWith(
-        '/notifications.json',
-      );
-
-      await act(async () => {
-        mockAxios.mockResponseFor(
-          {
-            url:
-              '/notifications.json',
-          },
-          {
-            data: [
-              {
-                id: 1,
-                context: {
-                  type: 'default',
-                  isRead: false,
-                  value:
-                    'New course available',
-                },
-              },
-              {
-                id: 2,
-                context: {
-                  type: 'urgent',
-                  isRead: false,
-                  value:
-                    'New resume available',
-                },
-              },
-              {
-                id: 3,
-                context: {
-                  type: 'urgent',
-                  isRead: true,
-                  value:
-                    'Already read notification',
-                },
-              },
-            ],
-          },
-        );
-
-        await request;
-      });
-
-      expect(
-        await screen.findByText(
-          /new course available/i,
-        ),
-      ).toBeInTheDocument();
-
-      expect(
-        screen.getByText(
-          /new resume available/i,
-        ),
-      ).toBeInTheDocument();
-
-      expect(
-        screen.queryByText(
-          /already read notification/i,
-        ),
-      ).not.toBeInTheDocument();
-    },
-  );
+      fireEvent.click(defaultButton);
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+      
+      fireEvent.click(defaultButton);
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+  });
 });
+

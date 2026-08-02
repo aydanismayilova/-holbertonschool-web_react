@@ -1,164 +1,133 @@
-import {
-  fireEvent,
-  render,
-  screen,
-} from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import mockAxios from 'jest-mock-axios';
+import coursesSlice, { fetchCourses } from '../../../features/courses/coursesSlice';
+import CourseListRow from "./CourseListRow";
+import CourseList from '../CourseList';
 
-import CourseListRow from './CourseListRow';
+describe('CourseListRow', () => {
+  const COURSES_DATA = [
+    { id: 1, name: 'ES6', credit: 60 },
+    { id: 2, name: 'Webpack', credit: 20 },
+    { id: 3, name: 'React', credit: 40 }
+  ];
 
-describe('CourseListRow component', () => {
-  test(
-    'renders one header cell spanning three columns',
-    () => {
-      render(
-        <table>
-          <tbody>
-            <CourseListRow
-              isHeader
-              textFirstCell="Available courses"
-            />
-          </tbody>
-        </table>,
-      );
+  let store;
 
-      const header =
-        screen.getByRole(
-          'columnheader',
-        );
+  beforeEach(() => {
+    store = configureStore({
+      reducer: {
+        courses: coursesSlice
+      },
+    });
+  });
 
-      expect(header).toHaveAttribute(
-        'colspan',
-        '3',
-      );
-    },
-  );
+  afterEach(() => {
+    mockAxios.reset();
+  });
 
-  test(
-    'renders three header cells',
-    () => {
-      render(
-        <table>
-          <tbody>
-            <CourseListRow
-              isHeader
-              textFirstCell="Course name"
-              textSecondCell="Credit"
-            />
-          </tbody>
-        </table>,
-      );
+  test('renders a header row with one cell', () => {
+    render(
+      <CourseListRow isHeader={true} textFirstCell="Available courses" />
+    );
+    const headerCell = screen.getByRole('columnheader', { name: 'Available courses' });
+    expect(headerCell).toHaveAttribute('colSpan', '2');
+  });
 
-      expect(
-        screen.getAllByRole(
-          'columnheader',
-        ),
-      ).toHaveLength(3);
+  test('renders a header row with two cells', () => {
+    render(
+      <CourseListRow
+        isHeader={true}
+        textFirstCell="Course name"
+        textSecondCell="Credit"
+      />
+    );
 
-      expect(
-        screen.getByText(
-          'Course name',
-        ),
-      ).toBeInTheDocument();
+    const headerCell1 = screen.getByRole('columnheader', { name: 'Course name' });
+    const headerCell2 = screen.getByRole('columnheader', { name: 'Credit' });
+    expect(headerCell1).toBeInTheDocument();
+    expect(headerCell2).toBeInTheDocument();
+  });
 
-      expect(
-        screen.getByText('Credit'),
-      ).toBeInTheDocument();
-    },
-  );
+  test('renders a regular row', () => {
+    render(
+      <CourseListRow
+        isHeader={false}
+        textFirstCell="ES6"
+        textSecondCell="60"
+      />
+    );
 
-  test(
-    'renders three regular cells',
-    () => {
-      render(
-        <table>
-          <tbody>
-            <CourseListRow
-              id="1"
-              textFirstCell="ES6"
-              textSecondCell="60"
-              isSelected={false}
-              onChangeRow={() => {}}
-            />
-          </tbody>
-        </table>,
-      );
+    const cell1 = screen.getByRole('cell', { name: 'ES6' });
+    const cell2 = screen.getByRole('cell', { name: '60' });
+    expect(cell1).toBeInTheDocument();
+    expect(cell2).toBeInTheDocument();
+  });
 
-      expect(
-        screen.getAllByRole('cell'),
-      ).toHaveLength(3);
+  test('calls onChangeRow when the checkbox is clicked', async() => {
+    const promise = store.dispatch(fetchCourses());
 
-      expect(
-        screen.getByText('ES6'),
-      ).toBeInTheDocument();
+    mockAxios.mockResponse({
+      data: {
+        courses: COURSES_DATA
+      }
+    });
 
-      expect(
-        screen.getByText('60'),
-      ).toBeInTheDocument();
+    await promise;
 
-      expect(
-        screen.getByRole(
-          'checkbox',
-        ),
-      ).not.toBeChecked();
-    },
-  );
+    render(
+      <Provider store={store}>
+        <CourseList />
+      </Provider>
+    );
 
-  test(
-    'renders a checked checkbox when selected',
-    () => {
-      render(
-        <table>
-          <tbody>
-            <CourseListRow
-              id="1"
-              textFirstCell="ES6"
-              textSecondCell="60"
-              isSelected
-              onChangeRow={() => {}}
-            />
-          </tbody>
-        </table>,
-      );
+    const rows = screen.getAllByRole('row').filter(row => {
+      return !row.querySelector('th');
+    });
 
-      expect(
-        screen.getByRole(
-          'checkbox',
-        ),
-      ).toBeChecked();
-    },
-  );
+    expect(rows).toHaveLength(COURSES_DATA.length);
 
-  test(
-    'calls onChangeRow when checkbox changes',
-    () => {
-      const onChangeRow = jest.fn();
+    rows.forEach((row, index) => {
+      const course = COURSES_DATA[index];
 
-      render(
-        <table>
-          <tbody>
-            <CourseListRow
-              id="1"
-              textFirstCell="ES6"
-              textSecondCell="60"
-              isSelected={false}
-              onChangeRow={onChangeRow}
-            />
-          </tbody>
-        </table>,
-      );
+      const cells = within(row).getAllByRole('cell');
 
-      fireEvent.click(
-        screen.getByRole(
-          'checkbox',
-        ),
-      );
+      const checkbox = within(cells[0]).getByRole('checkbox');
 
-      expect(
-        onChangeRow,
-      ).toHaveBeenCalledWith(
-        '1',
-        true,
-      );
-    },
-  );
+      expect(cells[0]).toHaveTextContent(course.name);
+      expect(cells[1]).toHaveTextContent(course.credit.toString());
+
+      expect(checkbox).not.toBeChecked();
+
+      fireEvent.click(checkbox);
+
+      expect(checkbox).toBeChecked();
+    });
+  });
+
+  test('renders a checked checkbox when isSelected is true', () => {
+    const mockOnChangeRow = jest.fn();
+    render(
+      <CourseListRow
+        isHeader={false}
+        textFirstCell="ES6"
+        textSecondCell="60"
+        id={1}
+        isSelected={true}
+        onChangeRow={mockOnChangeRow}
+      />
+    );
+
+    const checkbox = screen.getByRole('checkbox');
+
+    expect(checkbox).toBeChecked();
+
+    expect(mockOnChangeRow).not.toHaveBeenCalled();
+
+    fireEvent.click(checkbox);
+
+    expect(mockOnChangeRow).toHaveBeenCalledTimes(1);
+    expect(mockOnChangeRow).toHaveBeenCalledWith(1, false); 
+  });
 });

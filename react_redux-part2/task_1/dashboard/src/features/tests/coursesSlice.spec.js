@@ -1,112 +1,82 @@
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
-import mockAxios from 'jest-mock-axios';
+import coursesSlice, { fetchCourses } from "../courses/coursesSlice";
+import { logout } from "../auth/authSlice";
+import mockAxios from "jest-mock-axios";
 
-import {
-  logout,
-} from '../auth/authSlice.js';
-import coursesReducer, {
-  ENDPOINTS,
-  fetchCourses,
-} from '../courses/coursesSlice.js';
+afterEach(() => {
+  mockAxios.reset();
+});
 
-describe('coursesSlice', () => {
-  const expectedInitialState = {
+describe("coursesSlice", () => {
+  const initialState = {
     courses: [],
   };
 
-  afterEach(() => {
-    mockAxios.reset();
-    jest.clearAllMocks();
+  test("should return the initial state", () => {
+    expect(coursesSlice(undefined, { type: "unknown" })).toEqual(initialState);
   });
 
-  test(
-    'returns the correct initial state by default',
-    () => {
-      const state = coursesReducer(
-        undefined,
-        {
-          type: 'unknown',
-        },
-      );
-
-      expect(state).toEqual(
-        expectedInitialState,
-      );
-    },
-  );
-
-  test(
-    'fetches the courses data correctly',
-    async () => {
-      const store = configureStore({
-        reducer: coursesReducer,
+  describe("fetchCourses async thunk", () => {
+    test("should handle fetchCourses.pending", () => {
+      const action = { type: fetchCourses.pending.type };
+      const state = coursesSlice(initialState, action);
+      expect(state).toEqual({
+        ...initialState,
       });
+    });
 
-      const mockCourses = [
-        {
-          id: 1,
-          name: 'ES6',
-          credit: 60,
-        },
-        {
-          id: 2,
-          name: 'Webpack',
-          credit: 20,
-        },
-        {
-          id: 3,
-          name: 'React',
-          credit: 40,
-        },
+    test("should handle fetchCourses.rejected", () => {
+      const action = {
+        type: fetchCourses.rejected.type,
+      };
+      const state = coursesSlice(initialState, action);
+      expect(state).toEqual({
+        ...initialState,
+      });
+    });
+
+    test("test courses", async () => {
+      const courses = [
+        { id: 1, name: "ES6", credit: 60 },
+        { id: 2, name: "Webpack", credit: 20 },
+        { id: 3, name: "React", credit: 40 },
       ];
 
-      const request = store.dispatch(
-        fetchCourses(),
+      const dispatch = jest.fn();
+      const getState = jest.fn();
+
+      const promise = fetchCourses()(dispatch, getState, null);
+
+      mockAxios.mockResponse({ data: { courses } });
+
+      await promise;
+
+      expect(dispatch).toHaveBeenCalledTimes(2);
+      expect(dispatch.mock.calls[0][0].type).toEqual(
+        fetchCourses.pending.type
       );
 
-      expect(
-        mockAxios.get,
-      ).toHaveBeenCalledWith(
-        ENDPOINTS.courses,
-      );
+      const fulfilledAction = dispatch.mock.calls[1][0];
+      expect(fulfilledAction.type).toEqual(fetchCourses.fulfilled.type);
 
-      mockAxios.mockResponse({
-        data: mockCourses,
-      });
+      expect(fulfilledAction.payload).toEqual(courses);
+    });
+  });
 
-      await request;
-
-      expect(
-        store.getState(),
-      ).toEqual({
-        courses: mockCourses,
-      });
-    },
-  );
-
-  test(
-    'resets courses when logout is dispatched',
-    () => {
-      const populatedState = {
+  describe("logout action", () => {
+    test("should reset courses array on logout", () => {
+      const stateWithCourses = {
         courses: [
-          {
-            id: 1,
-            name: 'ES6',
-            credit: 60,
-          },
+          { id: 1, title: "Introduction to Programming" },
+          { id: 2, title: "Advanced Mathematics" },
         ],
       };
 
-      const state = coursesReducer(
-        populatedState,
-        logout(),
-      );
+      const action = { type: logout.type };
+      const state = coursesSlice(stateWithCourses, action);
 
       expect(state).toEqual({
         courses: [],
       });
-    },
-  );
+    });
+  });
 });

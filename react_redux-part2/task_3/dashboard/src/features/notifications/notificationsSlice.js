@@ -1,89 +1,59 @@
-import {
-  createAsyncThunk,
-  createSlice,
-} from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
-export const ENDPOINTS = {
-  notifications: '/notifications.json',
-};
-
-export const initialState = {
+const initialState = {
   notifications: [],
   loading: false,
+};
+
+const API_BASE_URL = 'http://localhost:5173';
+const ENDPOINTS = {
+  notifications: `${API_BASE_URL}/notifications.json`,
 };
 
 export const fetchNotifications = createAsyncThunk(
   'notifications/fetchNotifications',
   async () => {
-    const response = await axios.get(
-      ENDPOINTS.notifications
-    );
+    const response = await axios.get(ENDPOINTS.notifications);
 
-    const notifications =
-      response.data?.notifications ??
-      response.data ??
-      [];
-
-    return notifications
-      .filter(
-        (notification) =>
-          notification.context?.isRead === false
-      )
-      .map((notification) => ({
+    return response.data
+      .filter(notification => notification.context.isRead === false)
+      .map(notification => ({
         id: notification.id,
         type: notification.context.type,
         isRead: notification.context.isRead,
-        value: notification.context.value,
+        value: notification.context.value
       }));
   }
 );
 
-export const notificationsSlice = createSlice({
+const notificationsSlice = createSlice({
   name: 'notifications',
-
   initialState,
-
   reducers: {
-    markNotificationAsRead: (
-      state,
-      action
-    ) => {
-      state.notifications =
-        state.notifications.filter(
-          (notification) =>
-            notification.id !== action.payload
-        );
+    markNotificationAsRead: (state, action) => {
+      const notificationId = action.payload;
+      state.notifications = state.notifications.filter(
+        (notification) => notification.id !== notificationId
+      );
+      console.log(`Notification ${notificationId} has been marked as read`);
     },
   },
 
   extraReducers: (builder) => {
     builder
-      .addCase(
-        fetchNotifications.pending,
-        (state) => {
-          state.loading = true;
-        }
-      )
-      .addCase(
-        fetchNotifications.fulfilled,
-        (state, action) => {
-          state.loading = false;
-          state.notifications =
-            action.payload;
-        }
-      )
-      .addCase(
-        fetchNotifications.rejected,
-        (state) => {
-          state.loading = false;
-        }
-      );
+    .addCase(fetchNotifications.pending, (state) => {
+      state.loading = true;
+    })
+    .addCase(fetchNotifications.fulfilled, (state, action) => {
+      state.notifications = action.payload;
+      state.loading = false;
+    })
+    .addCase(fetchNotifications.rejected, (state) => {
+      state.loading = false;
+    });
   },
 });
 
-export const {
-  markNotificationAsRead,
-} = notificationsSlice.actions;
-
+export const { markNotificationAsRead } = notificationsSlice.actions;
 export default notificationsSlice.reducer;

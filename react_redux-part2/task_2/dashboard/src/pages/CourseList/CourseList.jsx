@@ -1,109 +1,70 @@
-import {
-  useCallback,
-} from 'react';
-import {
-  useDispatch,
-  useSelector,
-} from 'react-redux';
+import CourseListRow from './CourseListRow/CourseListRow';
+import { useDispatch, useSelector } from 'react-redux';
+import WithLogging from '../../components/HOC/WithLogging';
+import { selectCourse, unSelectCourse } from '../../features/courses/coursesSlice';
+import { StyleSheet, css } from 'aphrodite';
 
-import CourseListRow from
-  './CourseListRow/CourseListRow.jsx';
-import WithLogging from
-  '../../components/HOC/WithLogging.jsx';
-
-import {
-  selectCourse,
-  unSelectCourse,
-} from '../../features/courses/courseSlice.js';
+const styles = StyleSheet.create({
+  courses: {
+    margin: '130px auto',
+    width: '90%',
+    height: '33vh'
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse',
+    border: '2px solid rgb(161, 161, 161)',
+    ':nth-child(1n) th': {
+      border: '2px solid rgb(161, 161, 161)'
+    },
+    ':nth-child(1n) tr': {
+      border: '2px solid rgb(161, 161, 161)'
+    },
+    ':nth-child(1n) td': {
+      border: '2px solid rgb(161, 161, 161)'
+    }
+  }
+});
 
 function CourseList() {
+  const { courses } = useSelector((state) => state.courses);
   const dispatch = useDispatch();
 
-  const courses = useSelector(
-    (state) => state.courses.courses,
-  );
-
-  const onChangeRow = useCallback(
-    (id, checked) => {
-      if (checked) {
-        dispatch(selectCourse(id));
-      } else {
-        dispatch(unSelectCourse(id));
-      }
-    },
-    [dispatch],
-  );
+  const onChangeRow = (id, checked) => {
+    const action = checked ? selectCourse : unSelectCourse;
+    dispatch(action(id));
+  };
 
   return (
-    <div
-      className="
-        my-20
-        flex
-        justify-center
-        min-[912px]:my-10
-      "
-    >
-      <table
-        id="CourseList"
-        className="
-          w-[75%]
-          border-collapse
-          text-[12px]
-          text-black
-          min-[520px]:w-[70%]
-          min-[520px]:text-xs
-          min-[912px]:w-[60%]
-          min-[912px]:text-[8px]
-        "
-      >
-        <thead>
-          {courses.length === 0 ? (
-            <CourseListRow
-              isHeader
-              textFirstCell="No course available yet"
-            />
-          ) : (
-            <>
-              <CourseListRow
-                isHeader
-                textFirstCell="Available courses"
-              />
-
-              <CourseListRow
-                isHeader
-                textFirstCell="Course name"
-                textSecondCell="Credit"
-              />
-            </>
-          )}
-        </thead>
-
-        {courses.length > 0 && (
+    <div className={css(styles.courses)}>
+      {courses.length > 0 ? (
+        <table id="CourseList" className={css(styles.table)}>
+          <thead>
+            <CourseListRow textFirstCell="Available courses" isHeader={true} />
+            <CourseListRow textFirstCell="Course name" textSecondCell="Credit" isHeader={true} />
+          </thead>
           <tbody>
             {courses.map((course) => (
-              <CourseListRow
+              <CourseListRow 
                 key={course.id}
-                id={String(course.id)}
-                isSelected={
-                  course.isSelected
-                }
-                textFirstCell={
-                  course.name
-                }
-                textSecondCell={
-                  course.credit
-                }
-                changeRow={
-                  onChangeRow
-                }
+                id={course.id}
+                textFirstCell={course.name} 
+                textSecondCell={course.credit}
+                onChangeRow={onChangeRow}
+                isSelected={course.isSelected || false}
               />
             ))}
           </tbody>
-        )}
-      </table>
+        </table>
+      ) : (
+        <table id="CourseList" className={css(styles.table)}>
+          <thead>
+            <CourseListRow isHeader={true} textFirstCell="No course available yet" />
+          </thead>
+        </table>
+      )}
     </div>
   );
 }
 
-export { CourseList };
 export default WithLogging(CourseList);

@@ -1,1 +1,1 @@
-# react_redux-part2
+## React Redux (PART 2)

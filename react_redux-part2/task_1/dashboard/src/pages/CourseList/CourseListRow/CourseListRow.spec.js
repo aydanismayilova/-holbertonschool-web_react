@@ -1,82 +1,46 @@
-import {
-  render,
-  screen,
-} from '@testing-library/react';
-
+import { render, screen, within } from '@testing-library/react';
 import CourseListRow from './CourseListRow';
 
-describe('CourseListRow component', () => {
-  test('renders one header cell spanning two columns', () => {
-    render(
-      <table>
-        <tbody>
-          <CourseListRow
-            isHeader
-            textFirstCell="Available courses"
-          />
-        </tbody>
-      </table>,
-    );
+test('it should display 1 "th" element with colspan=2 when isHeader is true and textSecondCell is null', () => {
+  render(
+    <table>
+      <tbody>
+        <CourseListRow isHeader={true} textFirstCell="First" textSecondCell={null} />
+      </tbody>
+    </table>
+  )
 
-    const header =
-      screen.getByRole('columnheader');
+  const thElement = screen.getByRole('columnheader');
 
-    expect(header).toHaveAttribute(
-      'colspan',
-      '2',
-    );
-  });
+  expect(thElement).toHaveAttribute('colSpan', '2');
+});
 
-  test('renders two header cells', () => {
-    render(
-      <table>
-        <tbody>
-          <CourseListRow
-            isHeader
-            textFirstCell="Course name"
-            textSecondCell="Credit"
-          />
-        </tbody>
-      </table>,
-    );
+test('it should display 2 "th" elements when isHeader is true and textSecondCell is not null', () => {
+  render(
+    <table>
+      <tbody>
+        <CourseListRow isHeader={true} textFirstCell="First" textSecondCell="Second" />
+      </tbody>
+    </table>
+  )
 
-    expect(
-      screen.getAllByRole(
-        'columnheader',
-      ),
-    ).toHaveLength(2);
+  const thElements = screen.getAllByRole('columnheader');
 
-    expect(
-      screen.getByText('Course name'),
-    ).toBeInTheDocument();
+  expect(thElements).toHaveLength(2);
+});
 
-    expect(
-      screen.getByText('Credit'),
-    ).toBeInTheDocument();
-  });
+test('it should render 2 "td" elements inside a "tr" element when isHeader is false', () => {
+  render(
+    <table>
+      <tbody>
+        <CourseListRow isHeader={false} textFirstCell="Data1" textSecondCell="Data2" />
+      </tbody>
+    </table>
+  )
 
-  test('renders two regular cells', () => {
-    render(
-      <table>
-        <tbody>
-          <CourseListRow
-            textFirstCell="ES6"
-            textSecondCell="60"
-          />
-        </tbody>
-      </table>,
-    );
+  const trElement = screen.getByRole('row');
+  const tdElements = within(trElement).getAllByRole('cell');
 
-    expect(
-      screen.getAllByRole('cell'),
-    ).toHaveLength(2);
-
-    expect(
-      screen.getByText('ES6'),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText('60'),
-    ).toBeInTheDocument();
-  });
+  expect(trElement).toBeInTheDocument();
+  expect(tdElements).toHaveLength(2);
 });

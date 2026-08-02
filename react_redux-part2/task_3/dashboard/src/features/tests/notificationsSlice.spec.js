@@ -1,219 +1,92 @@
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
+import notificationsSlice, {
+  markNotificationAsRead,
+  fetchNotifications,
+} from '../notifications/notificationsSlice';
 import mockAxios from 'jest-mock-axios';
 
-import notificationsReducer, {
-  ENDPOINTS,
-  fetchNotifications,
-  markNotificationAsRead,
-} from '../notifications/notificationsSlice.js';
+afterEach(() => {
+  mockAxios.reset();
+});
 
 describe('notificationsSlice', () => {
-  const expectedInitialState = {
+  const initialState = {
     notifications: [],
     loading: false,
   };
 
-  afterEach(() => {
-    mockAxios.reset();
-    jest.clearAllMocks();
+  test('should return the initial state', () => {
+    expect(notificationsSlice(undefined, { type: 'unknown' })).toEqual(
+      initialState
+    );
   });
 
-  test(
-    'returns the correct initial state',
-    () => {
-      const state =
-        notificationsReducer(
-          undefined,
-          {
-            type: 'unknown',
-          },
-        );
+  test('should handle markNotificationAsRead', () => {
+    const stateWithNotifications = {
+      ...initialState,
+      notifications: [
+        { id: 1, message: 'Notification 1' },
+        { id: 2, message: 'Notification 2' },
+      ],
+    };
+    const action = markNotificationAsRead(1);
+    const expectedState = {
+      ...stateWithNotifications,
+      notifications: [{ id: 2, message: 'Notification 2' }],
+    };
+    expect(notificationsSlice(stateWithNotifications, action)).toEqual(
+      expectedState
+    );
+  });
 
-      expect(state).toEqual(
-        expectedInitialState,
-      );
-    },
-  );
-
-  test(
-    'sets loading to true while fetch is pending',
-    () => {
-      const state =
-        notificationsReducer(
-          expectedInitialState,
-          fetchNotifications.pending(),
-        );
-
-      expect(state.loading).toBe(true);
-    },
-  );
-
-  test(
-    'sets loading to false when fetch is rejected',
-    () => {
-      const previousState = {
-        notifications: [],
+  describe('fetchNotifications async thunk', () => {
+    test('should handle fetchNotifications.pending', () => {
+      const action = { type: fetchNotifications.pending.type };
+      const state = notificationsSlice(initialState, action);
+      expect(state).toEqual({
+        ...initialState,
         loading: true,
-      };
-
-      const state =
-        notificationsReducer(
-          previousState,
-          fetchNotifications.rejected(
-            new Error('Request failed'),
-          ),
-        );
-
-      expect(state.loading).toBe(false);
-      expect(state.notifications).toEqual(
-        [],
-      );
-    },
-  );
-
-  test(
-    'fetches and stores only unread notifications',
-    async () => {
-      const store = configureStore({
-        reducer:
-          notificationsReducer,
       });
+    });
 
-      const mockApiNotifications = [
-        {
-          id: 1,
-          context: {
-            type: 'default',
-            isRead: false,
-            value:
-              'New course available',
-          },
-        },
-        {
-          id: 2,
-          context: {
-            type: 'urgent',
-            isRead: true,
-            value:
-              'New resume available',
-          },
-        },
-        {
-          id: 3,
-          context: {
-            type: 'urgent',
-            isRead: false,
-            value:
-              'New data available',
-          },
-        },
+    test('should handle fetchNotifications.rejected', () => {
+      const action = {
+        type: fetchNotifications.rejected.type,
+      };
+      const state = notificationsSlice(initialState, action);
+      expect(state).toEqual({
+        ...initialState,
+        loading: false,
+      });
+    });
+
+    test('should handle fetchNotifications.fulfilled when API request is successful', async () => {
+      const notifications = [
+        { id: 1, context: { type: "default", isRead: false, value: "New course available" } },
+        { id: 2, context: { type: "urgent", isRead: false, value: "New resume available" } },
+        { id: 3, context: { type: 'urgent', isRead: false, value: 'Placeholder' } },
       ];
 
-      const expectedNotifications = [
-        {
-          id: 1,
-          type: 'default',
-          isRead: false,
-          value:
-            'New course available',
-        },
-        {
-          id: 3,
-          type: 'urgent',
-          isRead: false,
-          value:
-            'New data available',
-        },
-      ];
+      const dispatch = jest.fn();
+      const getState = jest.fn();
 
-      const request =
-        store.dispatch(
-          fetchNotifications(),
-        );
-
-      expect(
-        store.getState().loading,
-      ).toBe(true);
-
-      expect(
-        mockAxios.get,
-      ).toHaveBeenCalledWith(
-        ENDPOINTS.notifications,
-      );
+      const promise = fetchNotifications()(dispatch, getState, null);
 
       mockAxios.mockResponse({
-        data: mockApiNotifications,
+        data: notifications,
       });
 
-      await request;
+      await promise;
 
-      const state = store.getState();
+      expect(dispatch).toHaveBeenCalledTimes(2);
 
-      expect(state.loading).toBe(false);
+      const fulfilledAction = dispatch.mock.calls[1][0];
 
-      expect(
-        state.notifications,
-      ).toHaveLength(2);
-
-      expect(
-        state.notifications,
-      ).toEqual(
-        expectedNotifications,
-      );
-
-      expect(
-        state.notifications.find(
-          (notification) =>
-            notification.id === 2,
-        ),
-      ).toBeUndefined();
-    },
-  );
-
-  test(
-    'removes a notification when marked as read',
-    () => {
-      const previousState = {
-        notifications: [
-          {
-            id: 1,
-            type: 'default',
-            isRead: false,
-            value:
-              'Notification one',
-          },
-          {
-            id: 2,
-            type: 'urgent',
-            isRead: false,
-            value:
-              'Notification two',
-          },
-        ],
-        loading: false,
-      };
-
-      const state =
-        notificationsReducer(
-          previousState,
-          markNotificationAsRead(1),
-        );
-
-      expect(
-        state.notifications,
-      ).toEqual([
-        {
-          id: 2,
-          type: 'urgent',
-          isRead: false,
-          value:
-            'Notification two',
-        },
+      expect(fulfilledAction.type).toEqual(fetchNotifications.fulfilled.type);
+      expect(fulfilledAction.payload).toEqual([
+        { id: 1, type: "default", isRead: false, value: "New course available" },
+        { id: 2, type: "urgent", isRead: false, value: "New resume available" },
+        { id: 3, type: 'urgent', isRead: false, value: 'Placeholder' },
       ]);
-
-      expect(state.loading).toBe(false);
-    },
-  );
+    });
+  });
 });

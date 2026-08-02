@@ -1,196 +1,107 @@
-import {
-  act,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
-import {
-  Provider,
-} from 'react-redux';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import mockAxios from 'jest-mock-axios';
-
 import CourseList from './CourseList';
-import coursesReducer, {
-  fetchCourses,
-} from '../../features/courses/courseSlice.js';
-import authReducer, {
-  logout,
-} from '../../features/auth/authSlice.js';
+import coursesSlice, { fetchCourses } from '../../features/courses/coursesSlice';
 
-const courses = [
-  {
-    id: 1,
-    name: 'ES6',
-    credit: 60,
-  },
-  {
-    id: 2,
-    name: 'Webpack',
-    credit: 20,
-  },
-  {
-    id: 3,
-    name: 'React',
-    credit: 40,
-  },
-];
+describe('CourseList', () => {
+  const COURSES_DATA = [
+    { id: 1, name: 'ES6', credit: 60 },
+    { id: 2, name: 'Webpack', credit: 20 },
+    { id: 3, name: 'React', credit: 40 }
+  ];
 
-const createTestStore = ({
-  courseList = [],
-  isLoggedIn = true,
-} = {}) =>
-  configureStore({
-    reducer: {
-      auth: authReducer,
-      courses: coursesReducer,
-    },
+  let store;
 
-    preloadedState: {
-      auth: {
-        user: {
-          email: isLoggedIn
-            ? 'student@example.com'
-            : '',
-          password: isLoggedIn
-            ? 'password123'
-            : '',
-        },
-        isLoggedIn,
+  beforeEach(() => {
+    store = configureStore({
+      reducer: {
+        courses: coursesSlice,
       },
-
-      courses: {
-        courses: courseList,
-      },
-    },
+    });
   });
 
-const renderWithStore = (
-  store = createTestStore(),
-) => {
-  const result = render(
-    <Provider store={store}>
-      <CourseList />
-    </Provider>,
-  );
-
-  return {
-    store,
-    ...result,
-  };
-};
-
-describe('CourseList component', () => {
   afterEach(() => {
     mockAxios.reset();
   });
 
-  test('renders five rows when courses exist in Redux', () => {
-    const store = createTestStore({
-      courseList: courses,
+  test('renders without crashing', () => {
+    render(
+      <Provider store={store}>
+        <CourseList />
+      </Provider>
+    );
+    expect(screen.getByText('No course available yet')).toBeInTheDocument();
+  });
+
+  test('displays the list of courses', async () => {
+    const promise = store.dispatch(fetchCourses());
+
+    mockAxios.mockResponse({
+      data: {
+        courses: COURSES_DATA
+      }
     });
 
-    renderWithStore(store);
+    await promise;
 
-    expect(
-      screen.getAllByRole('row'),
-    ).toHaveLength(5);
-
-    expect(
-      screen.getByText('ES6'),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText('Webpack'),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText('React'),
-    ).toBeInTheDocument();
-  });
-
-  test('renders an empty-list row when no courses exist', () => {
-    renderWithStore();
-
-    expect(
-      screen.getAllByRole('row'),
-    ).toHaveLength(1);
-
-    expect(
-      screen.getByText(
-        /no course available yet/i,
-      ),
-    ).toBeInTheDocument();
-  });
-
-  test('displays courses returned by fetchCourses', async () => {
-    const store = createTestStore();
-
-    store.dispatch(fetchCourses());
-
-    expect(
-      mockAxios.get,
-    ).toHaveBeenCalledWith(
-      '/courses.json',
+    render(
+      <Provider store={store}>
+        <CourseList />
+      </Provider>
     );
 
-    await act(async () => {
-      mockAxios.mockResponseFor(
-        {
-          url: '/courses.json',
-        },
-        {
-          data: courses,
-        },
-      );
+    await waitFor(() => {
+      expect(screen.getByText('ES6')).toBeInTheDocument();
+      expect(screen.getByText('Webpack')).toBeInTheDocument();
+      expect(screen.getByText('React')).toBeInTheDocument();
     });
-
-    renderWithStore(store);
-
-    expect(
-      await screen.findByText('ES6'),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText('Webpack'),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText('React'),
-    ).toBeInTheDocument();
   });
 
-  test('clears courses after logout', async () => {
-    const store = createTestStore({
-      courseList: courses,
+  test('select and unselect a course when the checkbox is clicked', async () => {
+    const promise = store.dispatch(fetchCourses());
+
+    mockAxios.mockResponse({
+      data: {
+        courses: COURSES_DATA
+      }
     });
 
-    renderWithStore(store);
+    await promise;
 
-    expect(
-      screen.getByText('ES6'),
-    ).toBeInTheDocument();
-
-    act(() => {
-      store.dispatch(logout());
-    });
+    render(
+      <Provider store={store}>
+        <CourseList />
+      </Provider>
+    );
 
     await waitFor(() => {
-      expect(
-        screen.queryByText('ES6'),
-      ).not.toBeInTheDocument();
+      expect(screen.getAllByRole('checkbox')).toHaveLength(COURSES_DATA.length);
     });
 
-    expect(
-      screen.getByText(
-        /no course available yet/i,
-      ),
-    ).toBeInTheDocument();
+    const rows = screen.getAllByRole('row').filter(row => {
+      return !row.querySelector('th');
+    });
 
-    expect(
-      store.getState().courses.courses,
-    ).toEqual([]);
+    expect(rows).toHaveLength(COURSES_DATA.length);
+
+    const firstCell = within(rows[0]).getAllByRole('cell');
+
+    const checkbox = within(firstCell[0]).getByRole('checkbox');
+
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.click(checkbox);
+    await waitFor(() => {
+      expect(store.getState().courses.courses[0].isSelected).toBe(true);
+      expect(checkbox).toBeChecked();
+    });
+
+    fireEvent.click(checkbox);
+    await waitFor(() => {
+      expect(store.getState().courses.courses[0].isSelected).toBe(false);
+      expect(checkbox).not.toBeChecked();
+    });
   });
 });

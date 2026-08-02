@@ -1,174 +1,125 @@
-import {
-  fireEvent,
-  render,
-  screen,
-} from '@testing-library/react';
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
-import {
-  Provider,
-} from 'react-redux';
-
+import { render, screen, fireEvent } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import Header from './Header';
-import authReducer, {
-  login,
-} from '../../features/auth/authSlice.js';
+import authReducer from '../../features/auth/authSlice';
 
-const createTestStore = ({
-  isLoggedIn = false,
-  email = '',
-  password = '',
-} = {}) =>
-  configureStore({
+const createMockStore = (initialState) => {
+  return configureStore({
     reducer: {
-      auth: authReducer,
+      auth: authReducer
     },
-
-    preloadedState: {
-      auth: {
-        user: {
-          email,
-          password,
-        },
-        isLoggedIn,
-      },
-    },
+    preloadedState: initialState
   });
-
-const renderWithStore = (
-  store = createTestStore(),
-) => {
-  const result = render(
-    <Provider store={store}>
-      <Header />
-    </Provider>,
-  );
-
-  return {
-    store,
-    ...result,
-  };
 };
 
-describe('Header component', () => {
-  test('renders without crashing', () => {
-    renderWithStore();
-  });
+const renderWithRedux = (component, initialState) => {
+  const store = createMockStore(initialState);
+  return render(
+    <Provider store={store}>
+      {component}
+    </Provider>
+  );
+};
 
-  test('renders the logo', () => {
-    renderWithStore();
+export const convertHexToRGBA = (hexCode) => {
+  let hex = hexCode.replace('#', '');
 
-    expect(
-      screen.getByAltText(
-        /holberton logo/i,
-      ),
-    ).toBeInTheDocument();
-  });
+  if (hex.length === 3) {
+    hex = `${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`;
+    console.log({hex})
+  }
 
-  test('renders the title', () => {
-    renderWithStore();
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
 
-    expect(
-      screen.getByRole('heading', {
-        name: /school dashboard/i,
-      }),
-    ).toBeInTheDocument();
-  });
+  return { r, g, b };
+};
 
-  test('does not display logout section when user is logged out', () => {
-    renderWithStore(
-      createTestStore({
-        isLoggedIn: false,
-      }),
-    );
+test('should contain a <p/> element with specific text, <h1/>, and an <img/>', () => {
+  const initialState = {
+    auth: {
+      user: {
+        email: '',
+        password: ''
+      },
+      isLoggedIn: false
+    }
+  };
 
-    expect(
-      document.querySelector(
-        '#logoutSection',
-      ),
-    ).not.toBeInTheDocument();
-  });
+  renderWithRedux(<Header />, initialState);
 
-  test('displays logout link when user is logged in', () => {
-    renderWithStore(
-      createTestStore({
-        isLoggedIn: true,
-        email: 'student@example.com',
-        password: 'password123',
-      }),
-    );
+  const headingElement = screen.getByRole('heading', {name: /school Dashboard/i});
+  const imgElement = screen.getByAltText('holberton logo')
 
-    expect(
-      document.querySelector(
-        '#logoutSection',
-      ),
-    ).toBeInTheDocument();
+  expect(headingElement).toBeInTheDocument();
+  expect(headingElement).toHaveStyle({color: convertHexToRGBA('#e1003c') })
+  expect(imgElement).toBeInTheDocument();
+});
 
-    expect(
-      screen.getByText(/welcome/i),
-    ).toBeInTheDocument();
+test('logoutSection is not rendered with default context value', () => {
+  const initialState = {
+    auth: {
+      user: {
+        email: '',
+        password: ''
+      },
+      isLoggedIn: false
+    }
+  };
 
-    expect(
-      screen.getByText(
-        /\(logout\)/i,
-      ),
-    ).toBeInTheDocument();
-  });
+  renderWithRedux(<Header />, initialState);
 
-  test('displays the email after login is dispatched', () => {
-    const store = createTestStore();
+  const logoutSection = screen.queryByText(/logout/i);
 
-    store.dispatch(
-      login({
-        email: 'student@example.com',
-        password: 'password123',
-      }),
-    );
+  expect(logoutSection).not.toBeInTheDocument();
+});
 
-    renderWithStore(store);
+test('logoutSection is rendered when user is logged in', () => {
+  const initialState = {
+    auth: {
+      user: {
+        email: 'test@test.com',
+        password: 'password123'
+      },
+      isLoggedIn: true
+    }
+  };
 
-    expect(
-      screen.getByText(
-        /student@example\.com/i,
-      ),
-    ).toBeInTheDocument();
+  renderWithRedux(<Header />, initialState);
 
-    expect(
-      store.getState().auth.isLoggedIn,
-    ).toBe(true);
-  });
+  const logoutSection = screen.getByText(/logout/i);
+  expect(logoutSection).toBeInTheDocument();
+  expect(screen.getByText(/test@test.com/i)).toBeInTheDocument();
+});
 
-  test('sets isLoggedIn to false when logout is clicked', () => {
-    const store = createTestStore({
-      isLoggedIn: true,
-      email: 'student@example.com',
-      password: 'password123',
-    });
+test('clicking logout link calls the logOut function', () => {
+  const initialState = {
+    auth: {
+      user: {
+        email: 'test@test.com',
+        password: 'password123'
+      },
+      isLoggedIn: true
+    }
+  };
 
-    renderWithStore(store);
+  const store = createMockStore(initialState);
+  const dispatchSpy = jest.spyOn(store, 'dispatch');
 
-    fireEvent.click(
-      screen.getByText(
-        /\(logout\)/i,
-      ),
-    );
+  render(
+    <Provider store={store}>
+      <Header />
+    </Provider>
+  );
 
-    expect(
-      store.getState().auth.isLoggedIn,
-    ).toBe(false);
+  const logoutLink = screen.getByText(/logout/i);
+  fireEvent.click(logoutLink);
 
-    expect(
-      store.getState().auth.user,
-    ).toEqual({
-      email: '',
-      password: '',
-    });
-
-    expect(
-      document.querySelector(
-        '#logoutSection',
-      ),
-    ).not.toBeInTheDocument();
-  });
+  expect(dispatchSpy).toHaveBeenCalledWith(
+    expect.objectContaining({
+      type: 'auth/logout'
+    })
+  );
 });

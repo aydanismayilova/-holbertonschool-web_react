@@ -1,96 +1,76 @@
-import {
-  render,
-  screen,
-} from '@testing-library/react';
-import {
-  configureStore,
-} from '@reduxjs/toolkit';
-import {
-  Provider,
-} from 'react-redux';
-
+import { render, screen } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import Footer from './Footer';
-import authReducer from
-  '../../features/auth/authSlice.js';
+import authReducer from '../../features/auth/authSlice';
 
-const createTestStore = ({
-  isLoggedIn = false,
-  email = '',
-  password = '',
-} = {}) =>
-  configureStore({
+const createMockStore = (initialState) => {
+  return configureStore({
     reducer: {
-      auth: authReducer,
+      auth: authReducer
     },
-
-    preloadedState: {
-      auth: {
-        user: {
-          email,
-          password,
-        },
-        isLoggedIn,
-      },
-    },
+    preloadedState: initialState
   });
+};
 
-const renderWithStore = (
-  store = createTestStore(),
-) =>
-  render(
+const renderWithRedux = (component, initialState) => {
+  const store = createMockStore(initialState);
+  return render(
     <Provider store={store}>
-      <Footer />
-    </Provider>,
+      {component}
+    </Provider>
   );
+};
 
-describe('Footer component tests', () => {
-  test('renders Footer without crashing', () => {
-    renderWithStore();
-  });
+test('It should render footer with copyright text', () => {
+  const initialState = {
+    auth: {
+      user: {
+        email: '',
+        password: ''
+      },
+      isLoggedIn: false
+    }
+  };
 
-  test('renders the correct copyright text', () => {
-    renderWithStore();
+  renderWithRedux(<Footer />, initialState);
 
-    const currentYear =
-      new Date().getFullYear();
+  const footerParagraph = screen.getByText(/copyright/i);
 
-    expect(
-      screen.getByText(
-        new RegExp(
-          `Copyright ${currentYear} - Holberton School`,
-          'i',
-        ),
-      ),
-    ).toBeInTheDocument();
-  });
+  expect(footerParagraph).toHaveTextContent(new RegExp(`copyright ${(new Date()).getFullYear()}`, 'i'))
+  expect(footerParagraph).toHaveTextContent(/holberton school/i)
+});
 
-  test('does not display Contact us when user is logged out', () => {
-    renderWithStore(
-      createTestStore({
-        isLoggedIn: false,
-      }),
-    );
+test('Contact us link is not displayed when user is logged out', () => {
+  const initialState = {
+    auth: {
+      user: {
+        email: '',
+        password: ''
+      },
+      isLoggedIn: false
+    }
+  };
 
-    expect(
-      screen.queryByRole('link', {
-        name: /contact us/i,
-      }),
-    ).not.toBeInTheDocument();
-  });
+  renderWithRedux(<Footer />, initialState);
 
-  test('displays Contact us when user is logged in', () => {
-    renderWithStore(
-      createTestStore({
-        isLoggedIn: true,
-        email: 'student@example.com',
-        password: 'password123',
-      }),
-    );
+  const contactLink = screen.queryByText(/contact us/i);
+  expect(contactLink).not.toBeInTheDocument();
+});
 
-    expect(
-      screen.getByRole('link', {
-        name: /contact us/i,
-      }),
-    ).toBeInTheDocument();
-  });
+test('Contact us link is displayed when user is logged in', () => {
+  const initialState = {
+    auth: {
+      user: {
+        email: 'test@test.com',
+        password: 'password123'
+      },
+      isLoggedIn: true
+    }
+  };
+
+  renderWithRedux(<Footer />, initialState);
+
+  const contactLink = screen.getByText(/contact us/i);
+  expect(contactLink).toBeInTheDocument();
 });
